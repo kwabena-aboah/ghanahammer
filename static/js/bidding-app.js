@@ -1,5 +1,5 @@
 /**
- * GhanaHammer — Vue 3 Real-Time Bidding App
+ * 94arr — Vue 3 Real-Time Bidding App
  * Mounts on the auction detail page.
  * Communicates via WebSocket for live updates.
  */

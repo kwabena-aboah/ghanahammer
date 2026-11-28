@@ -1,10 +1,71 @@
 {% extends "base/base.html" %}
-{% block title %}About MachineAuction | MachineAuction{% endblock %}
+{% block title %}About 94arr{% endblock %}
 {% block content %}
-<div class="container py-5" style="max-width:800px">
-  <h2 class="fw-bold mb-4">About MachineAuction</h2>
-  <div class="gh-card p-4">
-    <p class="text-muted">This page is coming soon. For assistance, email info@machineauction.com.</p>
+<div class="container py-5" style="max-width:960px">
+  <h1 class="fw-bold mb-2">Asset disposal and resale — Ghana</h1>
+  <h3 class="text-muted mb-4">Surplus assets sold properly.</h3>
+  <p>94ARR manages the sale of vehicles, electronics, furniture and equipment for organizations that no longer need them. We inspect, catalogue, value, market and sell on your behalf. Where it makes commercial sense, we buy, restore and resell assets ourselves.</p>
+  <div class="d-flex gap-3 my-4">
+    <a href="{% url 'contact' %}" class="btn gh-btn-sell">Appoint 94arr</a>
+    <a href="{% url 'how_it_works' %}" class="btn btn-outline-secondary">See how it works</a>
   </div>
+  <p>Working with insurers, government agencies, embassies, multinationals and private businesses.</p>
+
+  <h4 class="fw-bold mt-5">Ways to work with 94arr</h4>
+  <div class="gh-card p-4 mb-3">
+    <h5>1. We act as your agent</h5>
+    <p>You appoint 94arr to manage disposal. We take each asset from inspection to sale. The proceeds are yours, less a commission or management fee agreed in writing before we start. You own the asset until it is sold.</p>
+    <ul><li>Inspection, cataloguing and valuation.</li><li>Marketing to buyers who trade in these assets.</li><li>Sale through our online auction.</li><li>A written sale record for every lot.</li></ul>
+    <p class="small text-muted">Best for insurers, public bodies, and companies with assets to clear.</p>
+    <a href="{% url 'contact' %}" class="btn gh-btn-sell btn-sm">Appoint 94ARR</a>
+  </div>
+  <div class="gh-card p-4 mb-3">
+    <h5>2. We act as buyer</h5>
+    <p>We purchase selected assets outright. Where repair or refurbishment makes commercial sense, we bring them to a salable standard and resell at a profit. You are paid the agreed price and the asset leaves your books.</p>
+    <ul><li>Outright purchase of selected assets.</li><li>Refurbishment only where the numbers work.</li><li>Resale through our own channels.</li><li>A single payment and a clean exit for the seller.</li></ul>
+    <p class="small text-muted">Best for sellers who prefer one payment to waiting for an auction result.</p>
+    <a href="{% url 'offer_assets' %}" class="btn btn-outline-secondary btn-sm">Offer us assets</a>
+  </div>
+  <p>Not every asset suits both routes. After we have seen what you hold, we recommend the one that gives you the better result.</p>
+
+  <h4 class="fw-bold mt-5">Managed Disposal, Step by Step</h4>
+  <p class="text-muted">From Storeroom to sale record.</p>
+  <ol>
+    <li><strong>Inspect:</strong> We visit the asset, check its condition, confirm the ownership documents and record what we find.</li>
+    <li><strong>Catalogue:</strong> Each asset becomes a numbered lot with photographs, specifications and an honest description.</li>
+    <li><strong>Value:</strong> We set a reserve with you, based on condition, comparable sales and what buyers are paying.</li>
+    <li><strong>Market:</strong> Lots go on our website and are promoted to buyers who already trade in this kind of asset.</li>
+    <li><strong>Sell:</strong> Bidders compete openly and the asset is sold as seen to the highest bidder. We report back lot by lot.</li>
+  </ol>
+  <p>Our fee is agreed in writing before we start, as commission on the sale price or as a management fee. Every lot closes with a sale record showing what sold, at what price and when it was paid.</p>
+
+  <h4 class="fw-bold mt-5">What we sell</h4>
+  <p class="text-muted">Assets of every kind, listed lot by lot.</p>
+  <ul>
+    <li><strong>Vehicles (VEH):</strong> Cars, pickups, buses and trucks, including accident-damaged and insurance total-loss vehicles</li>
+    <li><strong>Electronics (ELE):</strong> Computers, phones, office equipment and appliances, tested and described before listing</li>
+    <li><strong>Furniture and fittings:</strong> Office and household furniture, fit-out materials and fixtures, sold in lots or singly.</li>
+    <li><strong>Equipment and plant (EQP):</strong> Generators, machinery, tools and workshop equipment from sites that are closing or upgrading.</li>
+    <li><strong>Other business assets (OTH):</strong> Surplus stock and anything else an organization needs to move. If it is not listed here, ask us.</li>
+  </ul>
+
+  <h4 class="fw-bold mt-5">Who we work with</h4>
+  <p class="text-muted">Built for organizations that answer to someone.</p>
+  <ul>
+    <li><strong>Insurers:</strong> Total-loss and recovered vehicles, sold promptly so storage costs stop adding up.</li>
+    <li><strong>Government agencies:</strong> unserviceable and surplus stores, handled in line with your own disposal procedures.</li>
+    <li><strong>Embassies and missions:</strong> Vehicles and household effects at the end of a posting, with your protocol and duty requirements respected.</li>
+    <li><strong>Multinationals:</strong> Fleet turnover, office closures and equipment upgrades, with documentation your auditors can follow.</li>
+    <li><strong>Private businesses:</strong> Assets left over from expansion, relocation or closure, turned into cash without a distraction.</li>
+  </ul>
+
+  <h4 class="fw-bold mt-5">Why organizations prefer 94arr</h4>
+  <p class="text-muted">Clear terms. Honest descriptions. Full records.</p>
+  <ul>
+    <li><strong>Described honestly:</strong> Every asset carries photographs and a written condition report, so buyers know what they are bidding for.</li>
+    <li><strong>Sold as seen:</strong> Assets are sold in the condition they are in, with a viewing period before bidding closes. Terms are published before the first bid.</li>
+    <li><strong>Open competition:</strong> Bidding is open and online, so every serious buyer can compete and seller sees the real market price.</li>
+    <li><strong>Documented throughout:</strong> Ownership checks, valuations, bids and payments are recorded, giving you an audit trail for every lot.</li>
+  </ul>
 </div>
 {% endblock %}

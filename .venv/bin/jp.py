@@ -1,4 +1,4 @@
-#!/Users/macbookpro/Documents/env_apps/ghanahammer/.venv/bin/python3.11
+#!/Users/macbookpro/Documents/env_apps/ghanahammer/.venv/bin/python3.12
 
 import sys
 import json

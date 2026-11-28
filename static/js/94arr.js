@@ -1,5 +1,5 @@
 /**
- * GhanaHammer Auction Platform — Main JavaScript
+ * 94arr Auction Platform — Main JavaScript
  * Handles: Countdown timers, Vue bidding app, watchlist, utils
  */
 
@@ -189,7 +189,9 @@ document.addEventListener('DOMContentLoaded', () => {
   // Smooth scroll for anchor links
   document.querySelectorAll('a[href^="#"]').forEach(a => {
     a.addEventListener('click', e => {
-      const target = document.querySelector(a.getAttribute('href'));
+      const href = a.getAttribute('href');
+      if (!href || href === '#') return;
+      const target = document.querySelector(href);
       if (target) { e.preventDefault(); target.scrollIntoView({ behavior: 'smooth' }); }
     });
   });

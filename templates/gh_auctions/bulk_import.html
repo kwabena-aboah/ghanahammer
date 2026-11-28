@@ -1,6 +1,6 @@
 {% extends "base/base.html" %}
 {% load static humanize %}
-{% block title %}Bulk Import Listings | MachineAuction{% endblock %}
+{% block title %}Bulk Import Listings | 94arr{% endblock %}
 {% block content %}
 <div class="container py-4" style="max-width:800px">
   <h4 class="fw-bold mb-1"><i class="bi bi-upload me-2 text-gold"></i>Bulk Import Listings</h4>
@@ -40,7 +40,7 @@
         </tbody>
       </table>
     </div>
-    <a href="#" class="btn btn-sm btn-outline-secondary"><i class="bi bi-download me-1"></i>Download Template CSV</a>
+    <a href="{% static 'templates/bulk_import_template.csv' %}" class="btn btn-sm btn-outline-secondary" download><i class="bi bi-download me-1"></i>Download Template CSV</a>
   </div>
 
   {% if recent_batches %}

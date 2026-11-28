@@ -1,5 +1,5 @@
 """
-GhanaHammer Auction Platform - Base Settings
+94arr Auction Platform - Base Settings
 Ghana's Premier Online Auction Marketplace
 """
 import os
@@ -156,7 +156,7 @@ USE_I18N = True
 USE_TZ = True
 
 # Static & Media
-# FORCE_SCRIPT_NAME = '/ghanahammer'
+# FORCE_SCRIPT_NAME = '/94arr'
 
 # Tell the template engine where to route asset requests
 STATIC_URL = "/static/"
@@ -337,7 +337,7 @@ X_FRAME_OPTIONS = 'SAMEORIGIN'
 CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
-        "LOCATION": "ghanahammer-cache",
+        "LOCATION": "94arr-cache",
     }
 }
 # Error logging

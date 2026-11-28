@@ -1,4 +1,4 @@
-"""Celery configuration for GhanaHammer"""
+"""Celery configuration for 94arr"""
 import os
 from celery import Celery
 

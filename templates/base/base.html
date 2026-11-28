@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% block title %}MachineAuction — Ghana's Premier Auction Platform{% endblock %}</title>
+  <title>{% block title %}94arr — Ghana's Premier Auction Platform{% endblock %}</title>
   <meta name="description" content="{% block meta_description %}Bid on vehicles, property, electronics, livestock and more. Secure escrow, mobile money payments, real-time bidding.{% endblock %}">
   <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
 
@@ -15,7 +15,7 @@
   <!-- Google Fonts -->
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Bebas+Neue&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="{% load static %}{% static 'css/ghanahammer.css' %}">
+  <link rel="stylesheet" href="{% load static %}{% static 'css/94arr.css' %}">
   {% block extra_css %}{% endblock %}
 </head>
 <body>
@@ -26,8 +26,7 @@
 
     <!-- Brand -->
     <a class="navbar-brand gh-brand" href="/">
-      <span class="gh-hammer">🔨</span>
-      <span class="gh-name">Machine<span class="gh-accent">Auction</span></span>
+      <span class="gh-name">94<span class="gh-accent">arr</span></span>
     </a>
 
     <!-- Search Bar (center) -->
@@ -66,6 +65,18 @@
             <i class="bi bi-camera-video me-1 text-danger"></i>
             <span class="text-danger fw-semibold">Live</span>
           </a>
+        </li>
+
+        <li class="nav-item">
+          <a class="nav-link" href="{% url 'about' %}">About</a>
+        </li>
+        {% if user.is_staff %}
+        <li class="nav-item">
+          <a class="nav-link" href="{% url 'category_create' %}">New Category</a>
+        </li>
+        {% endif %}
+        <li class="nav-item">
+          <a class="nav-link" href="{% url 'contact' %}">Contact</a>
         </li>
 
         {% if user.is_authenticated %}
@@ -185,16 +196,10 @@
     <div class="row g-4">
       <div class="col-lg-4">
         <div class="gh-brand mb-3">
-          <span class="gh-hammer">🔨</span>
-          <span class="gh-name fs-4">Machine<span class="gh-accent">Auction</span></span>
+          <span class="gh-name fs-4">94<span class="gh-accent">arr</span></span>
         </div>
         <p class="text small">Ghana's premier online auction marketplace. Bid and sell vehicles, property, electronics, livestock and more — securely.</p>
-        <div class="d-flex gap-2 mt-3">
-          <span class="gh-payment-icon"><i class="bi bi-phone"></i> MTN MoMo</span>
-          <span class="gh-payment-icon"><i class="bi bi-phone"></i> Telecel</span>
-          <span class="gh-payment-icon"><i class="bi bi-credit-card"></i> Card</span>
-          <span class="gh-payment-icon"><i class="bi bi-bank"></i> Bank</span>
-        </div>
+
       </div>
       <div class="col-6 col-lg-2">
         <h6 class="gh-footer-heading">Platform</h6>
@@ -227,7 +232,7 @@
       <div class="col-6 col-lg-2">
         <h6 class="gh-footer-heading">Contact</h6>
         <p class="text small">
-          <i class="bi bi-envelope me-1"></i> info@machineauction.com<br>
+          <i class="bi bi-envelope me-1"></i> info@94arr.com<br>
           <i class="bi bi-telephone me-1"></i> +233 XX XXX XXXX<br>
           <i class="bi bi-geo-alt me-1"></i> Accra, Ghana
         </p>
@@ -241,7 +246,7 @@
     </div>
     <hr class="gh-footer-divider mt-4">
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-center pb-4 text small">
-      <span>© 2026 MachineAuction Ltd. All rights reserved. Registered in Ghana.</span>
+      <span>© 2026 94arr Ltd. All rights reserved. Registered in Ghana.</span>
       <div class="d-flex gap-3 mt-2 mt-md-0">
         <span><i class="bi bi-shield-lock me-1"></i>SSL Secured</span>
         <span><i class="bi bi-lock me-1"></i>Escrow Protected</span>
@@ -254,7 +259,7 @@
 <!-- ═══════════════════════════════════ SCRIPTS ═════════════════════════════ -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
-<script src="{% static 'js/ghanahammer.js' %}"></script>
+<script src="{% static 'js/94arr.js' %}"></script>
 
 {% if user.is_authenticated %}
 <script>
@@ -375,7 +380,7 @@
           To maintain high auction integrity and prevent unauthorized postings, all machinery, vehicles, and equipment are cataloged and listed exclusively by system administrators. If you have items or listings to post, please contact the administrator team to get your items listed.
         </p>
         <div class="d-grid gap-2">
-          <a href="mailto:admin@ghanahammer.com?subject=Listing%20Request" class="btn gh-btn-sell py-2 fw-semibold">
+          <a href="mailto:admin@94arr.com?subject=Listing%20Request" class="btn gh-btn-sell py-2 fw-semibold">
             <i class="bi bi-envelope-fill me-2"></i>Contact Administrator to List
           </a>
           <a href="{% url 'auction_list' %}" class="btn btn-outline-secondary py-2">

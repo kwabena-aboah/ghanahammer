@@ -1,4 +1,4 @@
-"""Custom template filters for GhanaHammer auctions"""
+"""Custom template filters for 94arr auctions"""
 from django import template
 
 register = template.Library()

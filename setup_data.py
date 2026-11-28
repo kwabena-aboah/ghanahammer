@@ -1,5 +1,5 @@
 """
-GhanaHammer Initial Data Setup
+94arr Initial Data Setup
 Run this in Django shell after migrations:
   python manage.py shell
   >>> exec(open('setup_data.py').read())

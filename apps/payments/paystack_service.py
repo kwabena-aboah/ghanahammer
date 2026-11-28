@@ -1,5 +1,5 @@
 """
-GhanaHammer Paystack Service
+94arr Paystack Service
 Handles: card payments, bank transfers, MTN MoMo, Telecel Cash, AirtelTigo
 """
 import hmac
@@ -63,7 +63,7 @@ class PaystackService:
                 'payment_type': payment.payment_type,
                 'user_id': str(payment.user.id),
                 'custom_fields': [
-                    {'display_name': 'Platform', 'variable_name': 'platform', 'value': 'GhanaHammer'},
+                    {'display_name': 'Platform', 'variable_name': 'platform', 'value': '94arr'},
                     {'display_name': 'Payment Type', 'variable_name': 'type', 'value': payment.get_payment_type_display()},
                 ]
             },

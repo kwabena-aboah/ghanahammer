@@ -1,4 +1,4 @@
 def auction_context(request):
     return {
-        'SITE_NAME': 'MachineAuction'
+        'SITE_NAME': '94arr'
     }

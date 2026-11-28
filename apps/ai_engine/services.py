@@ -1,5 +1,5 @@
 """
-GhanaHammer AI Engine
+94arr AI Engine
 Features: Price recommendation, description generator, demand forecasting, fraud detection
 """
 import logging

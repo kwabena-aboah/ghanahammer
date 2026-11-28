@@ -1,4 +1,4 @@
-# GhanaHammer — Deployment Guide
+# 94arr — Deployment Guide
 # ────────────────────────────────────────────────────────────────────────────
 # Supports: Render.com (recommended) and Namecheap Shared Hosting
 
@@ -11,7 +11,7 @@
 services:
   # ── Web Service ────────────────────────────────────────────
   - type: web
-    name: ghanahammer-web
+    name: 94arr-web
     env: python
     region: oregon
     plan: starter
@@ -35,15 +35,15 @@ services:
         generateValue: true
       - key: DATABASE_URL
         fromDatabase:
-          name: ghanahammer-db
+          name: 94arr-db
           property: connectionString
       - key: REDIS_URL
         fromService:
           type: redis
-          name: ghanahammer-redis
+          name: 94arr-redis
           property: connectionString
       - key: ALLOWED_HOSTS
-        value: ghanahammer.onrender.com,ghanahammer.com,www.ghanahammer.com
+        value: 94arr.onrender.com,94arr.com,www.94arr.com
       - key: DEBUG
         value: "False"
       - key: PAYSTACK_SECRET_KEY
@@ -61,7 +61,7 @@ services:
 
   # ── Celery Worker ──────────────────────────────────────────
   - type: worker
-    name: ghanahammer-worker
+    name: 94arr-worker
     env: python
     buildCommand: pip install -r requirements.txt
     startCommand: celery -A auction_platform.celery worker --loglevel=info --concurrency=2
@@ -70,17 +70,17 @@ services:
         value: auction_platform.settings.production
       - key: DATABASE_URL
         fromDatabase:
-          name: ghanahammer-db
+          name: 94arr-db
           property: connectionString
       - key: REDIS_URL
         fromService:
           type: redis
-          name: ghanahammer-redis
+          name: 94arr-redis
           property: connectionString
 
   # ── Celery Beat Scheduler ──────────────────────────────────
   - type: worker
-    name: ghanahammer-beat
+    name: 94arr-beat
     env: python
     buildCommand: pip install -r requirements.txt
     startCommand: celery -A auction_platform.celery beat --loglevel=info --scheduler django_celery_beat.schedulers:DatabaseScheduler
@@ -89,12 +89,12 @@ services:
         value: auction_platform.settings.production
       - key: DATABASE_URL
         fromDatabase:
-          name: ghanahammer-db
+          name: 94arr-db
           property: connectionString
       - key: REDIS_URL
         fromService:
           type: redis
-          name: ghanahammer-redis
+          name: 94arr-redis
           property: connectionString
 
   # ── Daphne ASGI (WebSocket) ────────────────────────────────
@@ -104,12 +104,12 @@ services:
   # startCommand: gunicorn auction_platform.asgi:application -k uvicorn.workers.UvicornWorker --bind 0.0.0.0:$PORT
 
 databases:
-  - name: ghanahammer-db
-    databaseName: ghanahammer
-    user: ghanahammer
+  - name: 94arr-db
+    databaseName: 94arr
+    user: 94arr
     plan: starter
 
-  - name: ghanahammer-redis
+  - name: 94arr-redis
     plan: starter
 
 
@@ -122,7 +122,7 @@ databases:
 
 # Steps for Namecheap cPanel + Python App:
 # 1. Create Python App in cPanel (Python 3.11+)
-# 2. Set application root to: /home/username/ghanahammer
+# 2. Set application root to: /home/username/94arr
 # 3. Set application URL: yourdomain.com
 # 4. Set startup file: passenger_wsgi.py
 # 5. Set application entry point: application
@@ -139,8 +139,8 @@ application = get_wsgi_application()
 # .htaccess for Namecheap:
 """
 PassengerEnabled On
-PassengerPython /home/username/virtualenv/ghanahammer/bin/python3
-PassengerAppRoot /home/username/ghanahammer
+PassengerPython /home/username/virtualenv/94arr/bin/python3
+PassengerAppRoot /home/username/94arr
 PassengerBaseURI /
 """
 

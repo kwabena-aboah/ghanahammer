@@ -1,4 +1,4 @@
-"""GhanaHammer Auction Platform URL Configuration"""
+"""94arr Auction Platform URL Configuration"""
 from django.contrib import admin
 from django.urls import path, include
 from django.conf import settings
@@ -42,6 +42,7 @@ urlpatterns = [
     path('terms/', TemplateView.as_view(template_name='pages/terms.html'), name='terms'),
     path('privacy/', TemplateView.as_view(template_name='pages/privacy.html'), name='privacy'),
     path('contact/', TemplateView.as_view(template_name='pages/contact.html'), name='contact'),
+    path('offer-assets/', TemplateView.as_view(template_name='pages/offer_assets.html'), name='offer_assets'),
 ]
 
 if settings.DEBUG:
@@ -49,6 +50,6 @@ if settings.DEBUG:
     urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
 
 # Admin customization
-admin.site.site_header = 'MachineAuction Admin'
-admin.site.site_title = 'MachineAuction'
+admin.site.site_header = '94arr Admin'
+admin.site.site_title = '94arr'
 admin.site.index_title = 'Auction Platform Administration'

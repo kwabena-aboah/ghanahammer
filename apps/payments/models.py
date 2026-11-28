@@ -1,5 +1,5 @@
 """
-GhanaHammer Payment Models
+94arr Payment Models
 Paystack integration: cards, bank transfers, mobile money
 Escrow system for high-value item protection
 """
@@ -196,7 +196,7 @@ class BankTransferInstruction(models.Model):
     """Manual bank transfer instructions for buyers who pay by bank"""
     payment = models.OneToOneField(Payment, on_delete=models.CASCADE)
     bank_name = models.CharField(max_length=100, default='Ghana Commercial Bank')
-    account_name = models.CharField(max_length=200, default='GhanaHammer Ltd Escrow')
+    account_name = models.CharField(max_length=200, default='94arr Ltd Escrow')
     account_number = models.CharField(max_length=30)
     branch = models.CharField(max_length=100, blank=True)
     sort_code = models.CharField(max_length=20, blank=True)

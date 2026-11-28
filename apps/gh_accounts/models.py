@@ -1,5 +1,5 @@
 """
-GhanaHammer Accounts Models
+94arr Accounts Models
 User profiles, subscriptions, verification badges
 """
 from django.db import models
@@ -20,7 +20,7 @@ import uuid
 
 
 class User(AbstractUser):
-    """Extended user model for GhanaHammer"""
+    """Extended user model for 94arr"""
     
     ROLE_BUYER = 'buyer'
     ROLE_SELLER = 'seller'

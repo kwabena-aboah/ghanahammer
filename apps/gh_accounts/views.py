@@ -80,7 +80,7 @@ def setup_2fa(request):
     totp = pyotp.TOTP(secret)
     provisioning_url = totp.provisioning_uri(
         name=user.email,
-        issuer_name='MachineAuction'
+        issuer_name='94arr'
     )
 
     # Generate QR code

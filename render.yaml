@@ -1,7 +1,7 @@
 services:
   # Django Web Service
   - type: web
-    name: ghanahammer
+    name: 94arr
     env: python
 
     buildCommand: |
@@ -19,7 +19,7 @@ services:
         value: "False"
 
       - key: ALLOWED_HOSTS
-        value: "ghanahammer.onrender.com"
+        value: "94arr.onrender.com"
 
       - key: DATABASE_URL
         sync: false

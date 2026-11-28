@@ -1,4 +1,4 @@
-#!/Users/macbookpro/Documents/env_apps/ghanahammer/.venv/bin/python3.11
+#!/Users/macbookpro/Documents/env_apps/ghanahammer/.venv/bin/python3.12
 # Copyright (c) 2005-2012 Stephen John Machin, Lingfo Pty Ltd
 # This script is part of the xlrd package, which is released under a
 # BSD-style licence.

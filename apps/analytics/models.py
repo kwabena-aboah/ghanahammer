@@ -1,5 +1,5 @@
 """
-GhanaHammer Analytics
+94arr Analytics
 Seller dashboard, market trends, auction history analytics
 """
 from django.db import models

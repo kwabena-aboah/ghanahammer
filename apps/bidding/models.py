@@ -1,5 +1,5 @@
 """
-GhanaHammer Bidding Models
+94arr Bidding Models
 Bids, auto-bidding, bid credits, fraud flags
 """
 from django.db import models

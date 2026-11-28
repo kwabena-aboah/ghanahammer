@@ -1,5 +1,5 @@
 """
-GhanaHammer Celery Tasks
+94arr Celery Tasks
 Auction lifecycle, auto-bid processing, notifications, bulk import, analytics
 """
 import logging

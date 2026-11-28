@@ -1,4 +1,4 @@
-"""GhanaHammer Payment Views"""
+"""94arr Payment Views"""
 import json
 import logging
 from django.utils import timezone

@@ -1,6 +1,6 @@
 """
 apps/gh_auctions/forms.py
-Django forms for the GhanaHammer auctions app.
+Django forms for the 94arr auctions app.
 """
 from django import forms
 from django.utils.text import slugify

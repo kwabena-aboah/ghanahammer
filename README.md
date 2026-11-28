@@ -1,4 +1,4 @@
-# 🔨 GhanaHammer — Ghana's Premier Online Auction Platform
+# 🔨 94arr — Ghana's Premier Online Auction Platform
 
 A full-featured auction marketplace built for Ghana, with real-time bidding,
 mobile money integration, escrow payments, AI features, and more.
@@ -60,7 +60,7 @@ mobile money integration, escrow payments, AI features, and more.
 
 ```bash
 # 1. Clone and setup
-cd ghanahammer
+cd 94arr
 python -m venv venv
 source venv/bin/activate   # Windows: venv\Scripts\activate
 
@@ -120,7 +120,7 @@ Visit: http://localhost:8000 | Admin: http://localhost:8000/admin/
 ## 📁 Project Structure
 
 ```
-ghanahammer/
+94arr/
 ├── auction_platform/         # Django project config
 │   ├── settings/
 │   │   ├── base.py          # Shared settings
@@ -149,8 +149,8 @@ ghanahammer/
 │   └── messaging/           # Chat interface
 │
 ├── auction_platform/static/
-│   ├── css/ghanahammer.css  # Main stylesheet
-│   ├── js/ghanahammer.js    # Utility functions
+│   ├── css/94arr.css  # Main stylesheet
+│   ├── js/94arr.js    # Utility functions
 │   └── js/bidding-app.js    # Vue 3 real-time bidding component
 │
 ├── requirements.txt

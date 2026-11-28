@@ -1,7 +1,7 @@
 # Namecheap cPanel deployment
 
 1. In cPanel, create a Python application using Python 3.11 or newer.
-2. Set the application root to `/home/CPANEL_USER/ghanahammer`.
+2. Set the application root to `/home/CPANEL_USER/94arr`.
 3. Upload the project into that directory.
 4. Set the startup file to `passenger_wsgi.py` and entry point to `application`.
 5. Copy `.env.example` to the project root as `.env` and fill in the real values.

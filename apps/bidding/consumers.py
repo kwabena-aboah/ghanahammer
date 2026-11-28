@@ -1,5 +1,5 @@
 """
-GhanaHammer WebSocket Consumers
+94arr WebSocket Consumers
 Real-time bidding, live auction updates
 """
 import json

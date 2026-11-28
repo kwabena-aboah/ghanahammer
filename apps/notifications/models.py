@@ -1,4 +1,4 @@
-"""GhanaHammer Notification Models & WebSocket Consumer"""
+"""94arr Notification Models & WebSocket Consumer"""
 from django.db import models
 from django.conf import settings
 import uuid

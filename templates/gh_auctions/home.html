@@ -9,7 +9,7 @@
     <div class="row align-items-center g-4">
       <div class="col-lg-6">
         <div class="gh-hero-title mb-3">
-          Ghana's Premier<br>
+          94arr<br>
           <span class="accent">Online Auction</span><br>
           Marketplace
         </div>
@@ -21,15 +21,9 @@
           <a href="{% url 'auction_list' %}" class="btn gh-btn-sell px-4 py-2">
             <i class="bi bi-grid me-2"></i>Browse Auctions
           </a>
-          {% if user.is_authenticated and user.is_staff %}
-          <a href="{% url 'auction_create' %}" class="btn btn-outline-light px-4 py-2">
-            <i class="bi bi-plus-circle me-2"></i>Start Selling
+          <a href="{% url 'account_signup' %}" class="btn btn-outline-light px-4 py-2">
+            <i class="bi bi-arrow-right-circle me-2"></i>See how it works
           </a>
-          {% else %}
-          <button type="button" class="btn btn-outline-light px-4 py-2" data-bs-toggle="modal" data-bs-target="#adminSellNoticeModal">
-            <i class="bi bi-plus-circle me-2"></i>Start Selling
-          </button>
-          {% endif %}
         </div>
         <!-- Stats -->
         <div class="gh-hero-stats">
@@ -48,10 +42,10 @@
         </div>
         <!-- Trust Badges -->
         <div class="d-flex gap-3 flex-wrap mt-4">
-          <span class="small" style="color:#64748b"><i class="bi bi-shield-check text-success me-1"></i>KYC Verified</span>
-          <span class="small" style="color:#64748b"><i class="bi bi-lock text-success me-1"></i>Escrow Protected</span>
-          <span class="small" style="color:#64748b"><i class="bi bi-phone text-success me-1"></i>MoMo Payments</span>
-          <span class="small" style="color:#64748b"><i class="bi bi-lightning text-success me-1"></i>Real-Time Bidding</span>
+
+
+
+
         </div>
       </div>
       <div class="col-lg-6">
@@ -210,23 +204,20 @@
     <div class="row g-4">
       <div class="col-md-4">
         <div class="gh-card p-4 h-100">
-          <div style="font-size:2.5rem; margin-bottom:12px">🛡️</div>
-          <h6 class="fw-bold">Escrow Protection</h6>
-          <p class="text-muted small mb-0">Funds are held securely until you confirm receipt. Your money is safe.</p>
+          <h6 class="fw-bold">Sold as seen</h6>
+          <p class="text-muted small mb-0">Assets are sold in the condition they are in, with a viewing period before bidding closes. Terms are published before the first bid.</p>
         </div>
       </div>
       <div class="col-md-4">
         <div class="gh-card p-4 h-100">
-          <div style="font-size:2.5rem; margin-bottom:12px">⚡</div>
-          <h6 class="fw-bold">Real-Time Bidding</h6>
-          <p class="text-muted small mb-0">WebSocket-powered live bids. Set auto-bid and never miss an auction.</p>
+          <h6 class="fw-bold">Real-time Bidding</h6>
+          <p class="text-muted small mb-0">Bidding is open and online, so every buyer can compete.</p>
         </div>
       </div>
       <div class="col-md-4">
         <div class="gh-card p-4 h-100">
-          <div style="font-size:2.5rem; margin-bottom:12px">✅</div>
-          <h6 class="fw-bold">KYC Verified Sellers</h6>
-          <p class="text-muted small mb-0">Verified sellers have passed identity checks. Shop with confidence.</p>
+          <h6 class="fw-bold">Described honestly</h6>
+          <p class="text-muted small mb-0">Every lot carries photographs and a written condition report, so buyers know what they are bidding for.</p>
         </div>
       </div>
     </div>

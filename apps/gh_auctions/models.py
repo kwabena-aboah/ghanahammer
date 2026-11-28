@@ -1,5 +1,5 @@
 """
-GhanaHammer Auction Models
+94arr Auction Models
 Core auction listings, categories, watchlists, lot management
 """
 from django.db import models

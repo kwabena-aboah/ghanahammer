@@ -1,5 +1,5 @@
 """
-GhanaHammer Auction Views
+94arr Auction Views
 Homepage, listing, detail, create/edit, search, watchlist toggle
 """
 import json

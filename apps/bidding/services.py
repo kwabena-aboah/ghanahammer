@@ -1,5 +1,5 @@
 """
-GhanaHammer Bidding Service
+94arr Bidding Service
 Core bidding logic: manual bids, auto-bidding, sniper protection, fraud detection
 """
 import logging

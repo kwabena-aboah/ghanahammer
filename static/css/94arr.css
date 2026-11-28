@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════
-   GhanaHammer Auction Platform — Main Stylesheet
+   94arr Auction Platform — Main Stylesheet
    Ghana's Premier Online Auction Marketplace
    ═══════════════════════════════════════════════════════════════ */
 
@@ -8,9 +8,9 @@
   --gh-gold: #F0A500;
   --gh-gold-dark: #C88800;
   --gh-gold-light: #FFD166;
-  --gh-navy: #0D1B2A;
-  --gh-navy-mid: #1A2D42;
-  --gh-navy-light: #243B55;
+  --gh-navy: #1E3A5F;
+  --gh-navy-mid: #243B55;
+  --gh-navy-light: #2D4A73;
   --gh-green: #06A050;
   --gh-red: #D32F2F;
   --gh-bg: #F5F7FA;
@@ -268,16 +268,11 @@ a:hover { color: var(--gh-gold-dark); }
 
 /* ─── Hero / Homepage ────────────────────────────────────────── */
 .gh-hero {
-  background: linear-gradient(135deg, var(--gh-navy) 0%, var(--gh-navy-light) 60%, #1e3a5f 100%);
+  background: linear-gradient(135deg, #0f2540 0%, #1e3a5f 50%, #2d4a73 100%);
   color: #fff;
   padding: 60px 0;
   position: relative;
   overflow: hidden;
-}
-.gh-hero::before {
-  content: '';
-  position: absolute; inset: 0;
-  background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
 }
 .gh-hero-title { font-family: var(--font-display); font-size: clamp(2rem, 5vw, 3.5rem); line-height: 1.05; }
 .gh-hero-title .accent { color: var(--gh-gold); }
@@ -452,7 +447,7 @@ a:hover { color: var(--gh-gold-dark); }
 
 /* ─── Footer ─────────────────────────────────────────────────── */
 .gh-footer {
-  background: linear-gradient(135deg, var(--gh-navy) 0%, var(--gh-navy-light) 60%, #1e3a5f 100%);
+  background: #152e4d;
   color: #94a3b8;
   padding-top: 48px;
 }

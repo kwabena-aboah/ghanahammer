@@ -1,7 +1,7 @@
 {% extends "base/base.html" %}
 {% load static humanize %}
 
-{% block title %}{{ auction.title }} — Lot {{ auction.lot_number }} | MachineAuction{% endblock %}
+{% block title %}{{ auction.title }} — Lot {{ auction.lot_number }} | 94arr{% endblock %}
 {% block meta_description %}Bid on {{ auction.title }}. Starting price GHS {{ auction.starting_price|intcomma }}. Auction ends {{ auction.end_time|date:"M d, Y H:i" }}.{% endblock %}
 
 {% block extra_css %}

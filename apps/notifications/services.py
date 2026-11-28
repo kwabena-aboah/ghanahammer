@@ -1,5 +1,5 @@
 """
-GhanaHammer Notifications Service
+94arr Notifications Service
 Channels: Email, WhatsApp (Meta Business API), In-App, SMS
 """
 import logging
@@ -71,8 +71,8 @@ class NotificationService:
         if user.whatsapp_notifications and user.phone:
             NotificationService._send_whatsapp(
                 user.phone,
-                f'🔔 *GhanaHammer Alert*\nYou\'ve been outbid on *{auction.title}* (Lot {auction.lot_number}).\n'
-                f'Current price: GHS {new_amount:,.2f}\nBid now: https://ghanahammer.com{url}'
+                f'🔔 *94arr Alert*\nYou\'ve been outbid on *{auction.title}* (Lot {auction.lot_number}).\n'
+                f'Current price: GHS {new_amount:,.2f}\nBid now: https://94arr.com{url}'
             )
 
     @staticmethod
@@ -91,7 +91,7 @@ class NotificationService:
                 user.phone,
                 f'🏆 *Congratulations {user.first_name}!*\n\nYou won *{auction.title}* for GHS {amount:,.2f}!\n'
                 f'Please complete your payment within 48 hours to secure your item.\n\n'
-                f'Pay now: https://ghanahammer.com/payments/checkout/{auction.id}/'
+                f'Pay now: https://94arr.com/payments/checkout/{auction.id}/'
             )
 
     @staticmethod
@@ -133,7 +133,7 @@ class NotificationService:
             NotificationService._send_whatsapp(
                 user.phone,
                 f'⚠️ *Auto-bid exhausted!*\nYour max limit of GHS {max_amount:,.2f} was exceeded on '
-                f'*{auction.title}*.\nBid now: https://ghanahammer.com{auction.get_absolute_url()}'
+                f'*{auction.title}*.\nBid now: https://94arr.com{auction.get_absolute_url()}'
             )
 
     # ─── Auction Ending Reminders ─────────────────────────────────
@@ -161,7 +161,7 @@ class NotificationService:
         try:
             html = render_to_string(template, context)
             send_mail(
-                subject=f'[GhanaHammer] {subject}',
+                subject=f'[94arr] {subject}',
                 message='',
                 from_email=settings.DEFAULT_FROM_EMAIL,
                 recipient_list=[user.email],
