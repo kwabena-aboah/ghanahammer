@@ -1,5 +1,7 @@
 from decimal import Decimal
+from unittest.mock import patch
 
+from django.db.utils import ProgrammingError
 from django.test import TestCase
 from django.urls import reverse
 
@@ -24,6 +26,19 @@ class PlatformIntegrationSettingsTests(TestCase):
         self.assertContains(response, 'Commission rate (%)')
         self.assertContains(response, 'Cloudflare')
         self.assertContains(response, 'SendGrid API Key')
+
+    @patch(
+        'apps.gh_accounts.models.PlatformIntegrationSettings.get_solo',
+        side_effect=ProgrammingError('relation does not exist'),
+    )
+    def test_staff_settings_page_handles_missing_integration_table(self, get_settings):
+        self.client.force_login(self.staff)
+
+        response = self.client.get(reverse('dashboard_settings'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Apply the pending database migrations')
+        self.assertNotContains(response, 'name="commission_percent"')
 
     def test_staff_can_store_encrypted_integration_credentials(self):
         self.client.force_login(self.staff)

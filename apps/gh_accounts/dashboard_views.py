@@ -8,6 +8,7 @@ staff_member_required = user_passes_test(lambda user: user.is_staff)
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db.models import Sum, Count, Q
+from django.db.utils import OperationalError, ProgrammingError
 from django.conf import settings
 from django.utils import timezone
 
@@ -323,6 +324,7 @@ def account_settings(request):
     user = request.user
     integration_settings = None
     integration_status = {}
+    integration_schema_ready = False
     if request.method == 'POST':
         action = request.POST.get('action')
 
@@ -361,7 +363,14 @@ def account_settings(request):
                     messages.error(request, 'Commission must be a number from 0 to 100 with at most two decimal places.')
                     return redirect('dashboard_settings')
 
-            integration_settings = PlatformIntegrationSettings.get_solo()
+            try:
+                integration_settings = PlatformIntegrationSettings.get_solo()
+            except (OperationalError, ProgrammingError):
+                messages.error(
+                    request,
+                    'Platform settings are unavailable because the database migrations have not been applied.',
+                )
+                return redirect('dashboard_settings')
             if commission_percent is not None:
                 integration_settings.commission_percent = commission_percent
             integration_settings.email_provider = request.POST.get('email_provider', 'smtp')
@@ -394,24 +403,33 @@ def account_settings(request):
     if user.is_staff:
         from apps.gh_accounts.models import PlatformIntegrationSettings
 
-        integration_settings = PlatformIntegrationSettings.get_solo()
-        saved_credentials = integration_settings.get_credentials()
-        integration_status = {
-            key: bool(saved_credentials.get(key))
-            for key in (
-                'cloudflare_api_token',
-                'cloudflare_account_id',
-                'cloudflare_zone_id',
-                'cloudflare_r2_access_key_id',
-                'cloudflare_r2_secret_access_key',
-                'cloudflare_r2_bucket_name',
-                'cloudflare_r2_public_domain',
-                'email_api_key',
+        try:
+            integration_settings = PlatformIntegrationSettings.get_solo()
+        except (OperationalError, ProgrammingError):
+            messages.error(
+                request,
+                'Platform settings are unavailable because the database migrations have not been applied.',
             )
-        }
+        else:
+            integration_schema_ready = True
+            saved_credentials = integration_settings.get_credentials()
+            integration_status = {
+                key: bool(saved_credentials.get(key))
+                for key in (
+                    'cloudflare_api_token',
+                    'cloudflare_account_id',
+                    'cloudflare_zone_id',
+                    'cloudflare_r2_access_key_id',
+                    'cloudflare_r2_secret_access_key',
+                    'cloudflare_r2_bucket_name',
+                    'cloudflare_r2_public_domain',
+                    'email_api_key',
+                )
+            }
 
     return render(request, 'dashboard/settings.html', {
         'user': user,
         'integration_settings': integration_settings,
         'integration_status': integration_status,
+        'integration_schema_ready': integration_schema_ready,
     })
