@@ -21,38 +21,22 @@
 <body>
 
 <!-- ═══════════════════════════════════════ NAVBAR ═══════════════════════════ -->
-<nav class="navbar navbar-expand-lg navbar-light gh-navbar sticky-top">
-  <div class="container-xl">
+<nav class="navbar navbar-expand-xxl navbar-light gh-navbar sticky-top">
+  <div class="container-xl gh-nav-shell">
+    <button class="btn gh-search-trigger" type="button" data-bs-toggle="modal" data-bs-target="#siteSearchModal" aria-label="Search auctions" title="Search auctions">
+      <i class="bi bi-search" aria-hidden="true"></i>
+    </button>
 
-    <!-- Brand -->
-    <a class="navbar-brand gh-brand" href="/">
+    <a class="navbar-brand gh-brand" href="/" aria-label="94arr home">
       <img class="gh-brand-mark" src="{% static 'img/94arr-wordmark.svg' %}" alt="94arr">
     </a>
 
-    <!-- Search Bar (center) -->
-    <form class="d-none d-lg-flex gh-search-form mx-auto" action="{% url 'auction_list' %}" method="get">
-      <div class="input-group">
-        <input type="text" name="q" class="form-control gh-search-input"
-               placeholder="Search auctions — vehicles, property, electronics…"
-               value="{{ request.GET.q }}">
-        <select name="category" class="form-select gh-search-cat">
-          <option value="">All Categories</option>
-          {% for cat in nav_categories %}
-          <option value="{{ cat.slug }}">{{ cat.name }}</option>
-          {% endfor %}
-        </select>
-        <button class="btn gh-btn-search" type="submit">
-          <i class="bi bi-search"></i>
-        </button>
-      </div>
-    </form>
-
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMain">
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMain" aria-controls="navMain" aria-expanded="false" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
     </button>
 
-    <div class="collapse navbar-collapse" id="navMain">
-      <ul class="navbar-nav ms-lg-3 align-items-lg-center">
+    <div class="collapse navbar-collapse gh-nav-collapse" id="navMain">
+      <ul class="navbar-nav align-items-xl-center">
 
         <li class="nav-item">
           <a class="nav-link" href="{% url 'auction_list' %}">
@@ -68,7 +52,7 @@
         </li>
 
         <li class="nav-item">
-          <a class="nav-link" href="{% url 'about' %}">About</a>
+          <a class="nav-link" href="{% url 'about' %}"><i class="bi bi-info-circle me-1" aria-hidden="true"></i>About</a>
         </li>
         {% if user.is_staff %}
         <li class="nav-item">
@@ -76,19 +60,19 @@
         </li>
         {% endif %}
         <li class="nav-item">
-          <a class="nav-link" href="{% url 'contact' %}">Contact</a>
+          <a class="nav-link" href="{% url 'contact' %}"><i class="bi bi-envelope me-1" aria-hidden="true"></i>Contact</a>
         </li>
 
         {% if user.is_authenticated %}
 
         <!-- Notifications Bell -->
         <li class="nav-item" id="notif-nav-item">
-          <a class="nav-link position-relative" href="#" id="notif-toggle">
-            <i class="bi bi-bell fs-5"></i>
+          <button class="nav-link position-relative gh-notif-trigger" type="button" id="notif-toggle" aria-label="Notifications" title="Notifications">
+            <i class="bi bi-bell fs-5" aria-hidden="true"></i>
             <span id="notif-badge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none">
               0
             </span>
-          </a>
+          </button>
           <!-- Notification Dropdown -->
           <div id="notif-dropdown" class="gh-notif-dropdown d-none">
             <div class="gh-notif-header d-flex justify-content-between align-items-center">
@@ -160,6 +144,37 @@
     </div>
   </div>
 </nav>
+
+<div class="modal fade gh-search-modal" id="siteSearchModal" tabindex="-1" aria-labelledby="siteSearchModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title h5 fw-bold" id="siteSearchModalLabel">Find an auction</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form action="{% url 'auction_list' %}" method="get" role="search">
+        <div class="modal-body">
+          <label for="site-search-query" class="form-label small fw-semibold">What are you looking for?</label>
+          <div class="input-group input-group-lg mb-3">
+            <span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span>
+            <input id="site-search-query" type="search" name="q" class="form-control" placeholder="Vehicles, property, equipment…" value="{{ request.GET.q }}" autocomplete="off">
+          </div>
+          <label for="site-search-category" class="form-label small fw-semibold">Category</label>
+          <select id="site-search-category" name="category" class="form-select">
+            <option value="">All categories</option>
+            {% for cat in nav_categories %}
+            <option value="{{ cat.slug }}" {% if request.GET.category == cat.slug %}selected{% endif %}>{{ cat.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn gh-btn-sell"><i class="bi bi-search me-2" aria-hidden="true"></i>Search auctions</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
 
 <!-- Category Bar -->
 <div class="gh-cat-bar d-none d-lg-block">
