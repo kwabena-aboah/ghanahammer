@@ -5,7 +5,9 @@ User profiles, subscriptions, verification badges
 from django.db import models
 from django.contrib.auth.models import AbstractUser
 from django.conf import settings
+from django.core.cache import cache
 from django.core.validators import MaxValueValidator, MinValueValidator
+from django.db.utils import OperationalError, ProgrammingError
 from django.utils import timezone
 from cryptography.fernet import Fernet, InvalidToken
 import base64
@@ -185,7 +187,90 @@ class PlatformIntegrationSettings(models.Model):
         default=Decimal('5.00'),
         validators=[MinValueValidator(Decimal('0')), MaxValueValidator(Decimal('100'))],
     )
+    auction_sniper_extension_minutes = models.PositiveSmallIntegerField(
+        default=5, validators=[MinValueValidator(1), MaxValueValidator(1440)]
+    )
+    auction_sniper_threshold_minutes = models.PositiveSmallIntegerField(
+        default=5, validators=[MinValueValidator(1), MaxValueValidator(1440)]
+    )
+    auction_max_images_per_listing = models.PositiveSmallIntegerField(
+        default=20, validators=[MinValueValidator(1), MaxValueValidator(50)]
+    )
+    auction_featured_listing_price_ghs = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=Decimal('50.00'),
+        validators=[MinValueValidator(Decimal('0')), MaxValueValidator(Decimal('1000000'))],
+    )
+    escrow_release_days = models.PositiveSmallIntegerField(
+        default=7, validators=[MinValueValidator(1), MaxValueValidator(365)]
+    )
+    kyc_required_for_high_value = models.BooleanField(default=True)
+    kyc_high_value_threshold_ghs = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        default=Decimal('5000.00'),
+        validators=[MinValueValidator(Decimal('0')), MaxValueValidator(Decimal('1000000000'))],
+    )
+    axes_failure_limit = models.PositiveSmallIntegerField(
+        default=5, validators=[MinValueValidator(1), MaxValueValidator(100)]
+    )
+    axes_cooloff_time_hours = models.PositiveSmallIntegerField(
+        default=1, validators=[MinValueValidator(1), MaxValueValidator(720)]
+    )
+    celery_timezone = models.CharField(max_length=64, default='Africa/Accra')
+    celery_close_expired_interval_seconds = models.PositiveIntegerField(
+        default=60, validators=[MinValueValidator(5), MaxValueValidator(604800)]
+    )
+    celery_activate_scheduled_interval_seconds = models.PositiveIntegerField(
+        default=60, validators=[MinValueValidator(5), MaxValueValidator(604800)]
+    )
+    celery_activate_vip_previews_interval_seconds = models.PositiveIntegerField(
+        default=60, validators=[MinValueValidator(5), MaxValueValidator(604800)]
+    )
+    celery_process_auto_bids_interval_seconds = models.PositiveIntegerField(
+        default=30, validators=[MinValueValidator(5), MaxValueValidator(604800)]
+    )
+    celery_ending_soon_interval_seconds = models.PositiveIntegerField(
+        default=600, validators=[MinValueValidator(5), MaxValueValidator(604800)]
+    )
+    celery_refresh_analytics_interval_seconds = models.PositiveIntegerField(
+        default=86400, validators=[MinValueValidator(5), MaxValueValidator(604800)]
+    )
+    celery_release_escrow_interval_seconds = models.PositiveIntegerField(
+        default=3600, validators=[MinValueValidator(5), MaxValueValidator(604800)]
+    )
     encrypted_credentials = models.TextField(blank=True)
+
+    RUNTIME_SETTING_FIELDS = (
+        'commission_percent',
+        'auction_sniper_extension_minutes',
+        'auction_sniper_threshold_minutes',
+        'auction_max_images_per_listing',
+        'auction_featured_listing_price_ghs',
+        'escrow_release_days',
+        'kyc_required_for_high_value',
+        'kyc_high_value_threshold_ghs',
+        'axes_failure_limit',
+        'axes_cooloff_time_hours',
+        'celery_timezone',
+        'celery_close_expired_interval_seconds',
+        'celery_activate_scheduled_interval_seconds',
+        'celery_activate_vip_previews_interval_seconds',
+        'celery_process_auto_bids_interval_seconds',
+        'celery_ending_soon_interval_seconds',
+        'celery_refresh_analytics_interval_seconds',
+        'celery_release_escrow_interval_seconds',
+    )
+    SECRET_SETTING_FIELDS = {
+        'paystack_public_key': 'PAYSTACK_PUBLIC_KEY',
+        'paystack_secret_key': 'PAYSTACK_SECRET_KEY',
+        'whatsapp_api_token': 'WHATSAPP_API_TOKEN',
+        'whatsapp_phone_number_id': 'WHATSAPP_PHONE_NUMBER_ID',
+        'whatsapp_business_account_id': 'WHATSAPP_BUSINESS_ACCOUNT_ID',
+        'celery_broker_url': 'CELERY_BROKER_URL',
+        'celery_result_backend': 'CELERY_RESULT_BACKEND',
+    }
 
     class Meta:
         verbose_name = 'Platform integration settings'
@@ -215,3 +300,56 @@ class PlatformIntegrationSettings(models.Model):
     def set_credentials(self, credentials):
         encrypted = self._cipher().encrypt(json.dumps(credentials).encode())
         self.encrypted_credentials = encrypted.decode()
+
+    @classmethod
+    def get_runtime_configuration(cls):
+        cache_key = '94arr-platform-runtime-configuration'
+        cached_configuration = cache.get(cache_key)
+        if cached_configuration is not None:
+            return dict(cached_configuration)
+
+        configuration = {
+            'commission_percent': Decimal(str(settings.PLATFORM_COMMISSION_PERCENT)),
+            'auction_sniper_extension_minutes': settings.AUCTION_SNIPER_EXTENSION_MINUTES,
+            'auction_sniper_threshold_minutes': settings.AUCTION_SNIPER_THRESHOLD_MINUTES,
+            'auction_max_images_per_listing': settings.AUCTION_MAX_IMAGES_PER_LISTING,
+            'auction_featured_listing_price_ghs': Decimal(str(settings.AUCTION_FEATURED_LISTING_PRICE_GHS)),
+            'escrow_release_days': settings.ESCROW_RELEASE_DAYS,
+            'kyc_required_for_high_value': settings.KYC_REQUIRED_FOR_HIGH_VALUE,
+            'kyc_high_value_threshold_ghs': Decimal(str(settings.KYC_HIGH_VALUE_THRESHOLD_GHS)),
+            'axes_failure_limit': settings.AXES_FAILURE_LIMIT,
+            'axes_cooloff_time_hours': settings.AXES_COOLOFF_TIME,
+            'celery_timezone': settings.CELERY_TIMEZONE,
+            'celery_close_expired_interval_seconds': 60,
+            'celery_activate_scheduled_interval_seconds': 60,
+            'celery_activate_vip_previews_interval_seconds': 60,
+            'celery_process_auto_bids_interval_seconds': 30,
+            'celery_ending_soon_interval_seconds': 600,
+            'celery_refresh_analytics_interval_seconds': 86400,
+            'celery_release_escrow_interval_seconds': 3600,
+        }
+        credentials = {}
+        try:
+            instance = cls.objects.filter(pk=1).first()
+        except (OperationalError, ProgrammingError):
+            instance = None
+        if instance:
+            configuration.update({
+                field: getattr(instance, field)
+                for field in cls.RUNTIME_SETTING_FIELDS
+            })
+            credentials = instance.get_credentials()
+
+        for field, setting_name in cls.SECRET_SETTING_FIELDS.items():
+            configuration[field] = credentials.get(field) or getattr(settings, setting_name)
+
+        cache.set(cache_key, configuration, timeout=15)
+        return dict(configuration)
+
+    @classmethod
+    def get_runtime_value(cls, field):
+        return cls.get_runtime_configuration().get(field)
+
+    @classmethod
+    def invalidate_runtime_configuration(cls):
+        cache.delete('94arr-platform-runtime-configuration')

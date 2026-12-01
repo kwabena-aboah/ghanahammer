@@ -28,6 +28,7 @@ class BiddingService:
         """
         from apps.gh_auctions.models import Auction
         from apps.bidding.models import Bid, AutoBid
+        from apps.gh_accounts.models import PlatformIntegrationSettings
         from apps.notifications.services import NotificationService
 
         bidder_name = (bidder_name or '').strip()
@@ -45,6 +46,7 @@ class BiddingService:
             with transaction.atomic():
                 auction = Auction.objects.select_for_update().get(id=auction_id)
                 amount = Decimal(str(amount))
+                platform_config = PlatformIntegrationSettings.get_runtime_configuration()
 
                 # Validations
                 if not auction.is_active:
@@ -53,6 +55,11 @@ class BiddingService:
                     return {'success': False, 'message': 'This auction has ended.'}
                 if bidder is not None and auction.seller_id == bidder.id:
                     return {'success': False, 'message': 'You cannot bid on your own listing.'}
+                if self._requires_high_value_kyc(platform_config, bidder, amount):
+                    return {
+                        'success': False,
+                        'message': 'Complete KYC verification before placing a high-value bid.',
+                    }
                 if amount < auction.min_next_bid:
                     return {
                         'success': False,
@@ -101,7 +108,9 @@ class BiddingService:
 
                 # Bid sniper protection check
                 sniper_extension = False
-                threshold = timezone.timedelta(minutes=settings.AUCTION_SNIPER_THRESHOLD_MINUTES)
+                threshold = timezone.timedelta(
+                    minutes=platform_config['auction_sniper_threshold_minutes']
+                )
                 if auction.end_time - timezone.now() < threshold:
                     auction.extend_for_sniper()
                     bid.triggered_extension = True
@@ -158,6 +167,7 @@ class BiddingService:
         """Set or update auto-bid proxy maximum"""
         from apps.gh_auctions.models import Auction
         from apps.bidding.models import AutoBid
+        from apps.gh_accounts.models import PlatformIntegrationSettings
 
         if bidder is None:
             return {'success': False, 'message': 'Sign in to use auto-bidding.'}
@@ -165,11 +175,17 @@ class BiddingService:
         try:
             auction = Auction.objects.get(id=auction_id)
             max_amount = Decimal(str(max_amount))
+            platform_config = PlatformIntegrationSettings.get_runtime_configuration()
 
             if not auction.is_active:
                 return {'success': False, 'message': 'Auction is not active.'}
             if auction.seller_id == bidder.id:
                 return {'success': False, 'message': 'You cannot auto-bid on your own listing.'}
+            if self._requires_high_value_kyc(platform_config, bidder, max_amount):
+                return {
+                    'success': False,
+                    'message': 'Complete KYC verification before setting a high-value auto-bid.',
+                }
             if max_amount <= auction.current_price:
                 return {
                     'success': False,
@@ -195,6 +211,7 @@ class BiddingService:
         """Execute Buy Now purchase — instant win"""
         from apps.gh_auctions.models import Auction
         from apps.bidding.models import Bid
+        from apps.gh_accounts.models import PlatformIntegrationSettings
         from apps.notifications.services import NotificationService
 
         try:
@@ -209,6 +226,12 @@ class BiddingService:
                     return {'success': False, 'message': 'You cannot buy your own listing.'}
 
                 amount = auction.buy_now_price
+                platform_config = PlatformIntegrationSettings.get_runtime_configuration()
+                if self._requires_high_value_kyc(platform_config, buyer, amount):
+                    return {
+                        'success': False,
+                        'message': 'Complete KYC verification before buying this high-value item.',
+                    }
 
                 # Create buy-now bid
                 bid = Bid.objects.create(
@@ -251,8 +274,8 @@ class BiddingService:
         for auto_bid in competing_auto_bids:
             next_bid = current_amount + auction.bid_increment
             if auto_bid.max_amount >= next_bid:
-                self._execute_auto_bid(auction, auto_bid)
-                break
+                if self._execute_auto_bid(auction, auto_bid):
+                    break
             else:
                 auto_bid.status = AutoBid.STATUS_EXHAUSTED
                 auto_bid.save(update_fields=['status'])
@@ -268,11 +291,16 @@ class BiddingService:
             auction.min_next_bid,
             auction.current_price + auction.bid_increment
         )
+        from apps.gh_accounts.models import PlatformIntegrationSettings
+
+        platform_config = PlatformIntegrationSettings.get_runtime_configuration()
+        if self._requires_high_value_kyc(platform_config, auto_bid.bidder, next_bid_amount):
+            return False
 
         if next_bid_amount > auto_bid.max_amount:
             auto_bid.status = auto_bid.STATUS_EXHAUSTED
             auto_bid.save(update_fields=['status'])
-            return
+            return False
 
         with transaction.atomic():
             # Outbid existing winner
@@ -299,6 +327,15 @@ class BiddingService:
 
             # Notify the auto-bidder they're still winning
             NotificationService.notify_auto_bid_placed(auto_bid.bidder, auction, next_bid_amount)
+        return True
+
+    @staticmethod
+    def _requires_high_value_kyc(platform_config, bidder, amount):
+        return (
+            platform_config['kyc_required_for_high_value']
+            and amount >= platform_config['kyc_high_value_threshold_ghs']
+            and (bidder is None or bidder.kyc_status != 'verified')
+        )
 
     def _calculate_fraud_score(self, auction, bidder, amount, ip_address):
         """Simple rule-based fraud scoring (supplement with AI)"""

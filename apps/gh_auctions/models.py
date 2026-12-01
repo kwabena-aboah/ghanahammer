@@ -220,7 +220,12 @@ class Auction(models.Model):
 
     def extend_for_sniper(self):
         """Extend auction end time for bid-sniper protection"""
-        extension = timezone.timedelta(minutes=settings.AUCTION_SNIPER_EXTENSION_MINUTES)
+        from apps.gh_accounts.models import PlatformIntegrationSettings
+
+        minutes = PlatformIntegrationSettings.get_runtime_value(
+            'auction_sniper_extension_minutes'
+        )
+        extension = timezone.timedelta(minutes=minutes)
         if not self.original_end_time:
             self.original_end_time = self.end_time
         self.end_time = timezone.now() + extension

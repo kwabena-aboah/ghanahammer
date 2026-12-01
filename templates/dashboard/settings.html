@@ -16,8 +16,8 @@
   </div>
   {% if user.is_staff and integration_schema_ready %}
   <div class="gh-card p-4 mb-4">
-    <h6 class="fw-bold mb-1">Platform Integrations</h6>
-    <p class="small text-muted mb-3">Credentials are encrypted before storage. Leave a key blank to retain its current value.</p>
+    <h6 class="fw-bold mb-1">System Settings &amp; Integrations</h6>
+    <p class="small text-muted mb-3">Credentials are encrypted and never shown after saving. Leave a key blank to retain its current value.</p>
     <form method="post">{% csrf_token %}<input type="hidden" name="action" value="integrations">
       <h6 class="small fw-bold text-uppercase text-muted">Platform Commission</h6>
       <div class="row g-3 mb-4">
@@ -27,6 +27,25 @@
           <div class="form-text">Applied to payments created after this setting is saved. Existing payments are unchanged.</div>
         </div>
       </div>
+      {% for group in runtime_setting_groups %}
+      <h6 class="small fw-bold text-uppercase text-muted mt-4">{{ group.title }}</h6>
+      {% if group.title == 'Celery' %}<p class="small text-muted">Broker, schedule, and timezone changes take effect after Celery worker and beat processes restart.</p>{% endif %}
+      <div class="row g-3 mb-4">
+        {% for field in group.fields %}
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold" for="platform-{{ field.name }}">{{ field.label }}</label>
+          {% if field.type == 'boolean' %}
+          <select class="form-select form-select-sm" id="platform-{{ field.name }}" name="{{ field.name }}">
+            <option value="True" {% if field.value %}selected{% endif %}>Enabled</option>
+            <option value="False" {% if not field.value %}selected{% endif %}>Disabled</option>
+          </select>
+          {% else %}
+          <input class="form-control form-control-sm" id="platform-{{ field.name }}" type="{{ field.type }}" name="{{ field.name }}" value="{{ field.value }}" {% if field.has_min %}min="{{ field.min }}"{% endif %} {% if field.has_max %}max="{{ field.max }}"{% endif %} {% if field.has_step %}step="{{ field.step }}"{% endif %} required>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% endfor %}
       <h6 class="small fw-bold text-uppercase text-muted">Cloudflare</h6>
       <div class="row g-3 mb-4">
         <div class="col-md-6">
@@ -65,6 +84,18 @@
           <label class="form-check small mt-1"><input class="form-check-input" type="checkbox" name="clear_cloudflare_r2_public_domain"> Remove saved domain</label>
         </div>
       </div>
+      {% for group in credential_groups %}
+      <h6 class="small fw-bold text-uppercase text-muted mt-4">{{ group.title }}</h6>
+      <div class="row g-3 mb-4">
+        {% for field in group.fields %}
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold" for="platform-secret-{{ field.name }}">{{ field.label }}</label>
+          <input class="form-control form-control-sm" id="platform-secret-{{ field.name }}" type="password" name="{{ field.name }}" autocomplete="new-password" placeholder="{% if field.configured %}Configured{% else %}Enter {{ field.label|lower }}{% endif %}">
+          <label class="form-check small mt-1"><input class="form-check-input" type="checkbox" name="clear_{{ field.name }}"> {{ field.clear_label }}</label>
+        </div>
+        {% endfor %}
+      </div>
+      {% endfor %}
       <h6 class="small fw-bold text-uppercase text-muted">Email Delivery</h6>
       <div class="row g-3 mb-3">
         <div class="col-md-6">

@@ -263,7 +263,12 @@ class NotificationService:
     @staticmethod
     def _send_whatsapp(phone, text):
         """Send WhatsApp message via Meta Business API"""
-        if not settings.WHATSAPP_API_TOKEN or not settings.WHATSAPP_PHONE_NUMBER_ID:
+        from apps.gh_accounts.models import PlatformIntegrationSettings
+
+        platform_config = PlatformIntegrationSettings.get_runtime_configuration()
+        api_token = platform_config['whatsapp_api_token']
+        phone_number_id = platform_config['whatsapp_phone_number_id']
+        if not api_token or not phone_number_id:
             logger.debug('WhatsApp not configured, skipping.')
             return
 
@@ -274,7 +279,7 @@ class NotificationService:
         elif not phone.startswith('+'):
             phone = '+233' + phone
 
-        url = f'https://graph.facebook.com/v18.0/{settings.WHATSAPP_PHONE_NUMBER_ID}/messages'
+        url = f'https://graph.facebook.com/v18.0/{phone_number_id}/messages'
         payload = {
             'messaging_product': 'whatsapp',
             'to': phone,
@@ -282,7 +287,7 @@ class NotificationService:
             'text': {'preview_url': False, 'body': text},
         }
         headers = {
-            'Authorization': f'Bearer {settings.WHATSAPP_API_TOKEN}',
+            'Authorization': f'Bearer {api_token}',
             'Content-Type': 'application/json',
         }
         try:

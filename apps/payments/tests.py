@@ -15,6 +15,14 @@ from apps.payments.views import release_mature_escrow_cron
 
 
 class PaystackPayoutServiceTests(SimpleTestCase):
+    def setUp(self):
+        runtime_settings_patch = patch(
+            'apps.gh_accounts.models.PlatformIntegrationSettings.get_runtime_value',
+            return_value='sk_test_dashboard',
+        )
+        runtime_settings_patch.start()
+        self.addCleanup(runtime_settings_patch.stop)
+
     @patch('apps.payments.paystack_service.requests.post')
     def test_creates_ghana_momo_recipient(self, post):
         response = Mock()

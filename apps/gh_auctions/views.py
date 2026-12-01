@@ -267,6 +267,7 @@ def auction_detail(request, slug):
     ).exclude(pk=auction.pk).prefetch_related('images')[:4]
 
     public_questions = auction.questions.filter(is_public=True)
+    from apps.gh_accounts.models import PlatformIntegrationSettings
 
     return render(request, 'gh_auctions/detail.html', {
         'auction': auction,
@@ -275,7 +276,9 @@ def auction_detail(request, slug):
         'is_watching': is_watching,
         'related_auctions': related_auctions,
         'recent_bids_json': json.dumps(recent_bids_data),
-        'sniper_minutes': settings.AUCTION_SNIPER_EXTENSION_MINUTES,
+        'sniper_minutes': PlatformIntegrationSettings.get_runtime_value(
+            'auction_sniper_extension_minutes'
+        ),
     })
 
 
@@ -510,7 +513,9 @@ def _save_auction(request, auction=None):
 
     # Save images
     images = request.FILES.getlist('images')
-    for i, img_file in enumerate(images[:settings.AUCTION_MAX_IMAGES_PER_LISTING]):
+    from apps.gh_accounts.models import PlatformIntegrationSettings
+    max_images = PlatformIntegrationSettings.get_runtime_value('auction_max_images_per_listing')
+    for i, img_file in enumerate(images[:max_images]):
         AuctionImage.objects.create(
             auction=auction,
             image=img_file,
@@ -613,11 +618,14 @@ def bulk_import(request):
 
 def auction_context(request):
     """Inject global nav data into all templates"""
+    from apps.gh_accounts.models import PlatformIntegrationSettings
+
+    platform_config = PlatformIntegrationSettings.get_runtime_configuration()
     categories = Category.objects.filter(is_active=True, parent=None).order_by('sort_order', 'name')[:12]
     return {
         'nav_categories': categories,
-        'sniper_minutes': settings.AUCTION_SNIPER_EXTENSION_MINUTES,
-        'paystack_public_key': settings.PAYSTACK_PUBLIC_KEY,
+        'sniper_minutes': platform_config['auction_sniper_extension_minutes'],
+        'paystack_public_key': platform_config['paystack_public_key'],
     }
 
 

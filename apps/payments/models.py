@@ -4,7 +4,6 @@ Paystack integration: cards, bank transfers, mobile money
 Escrow system for high-value item protection
 """
 from django.db import models
-from django.db.utils import OperationalError, ProgrammingError
 from django.conf import settings
 from django.utils import timezone
 import uuid
@@ -99,16 +98,9 @@ class Payment(models.Model):
 
         amount = Decimal(str(self.amount_ghs))
 
-        try:
-            from apps.gh_accounts.models import PlatformIntegrationSettings
+        from apps.gh_accounts.models import PlatformIntegrationSettings
 
-            commission_percent = PlatformIntegrationSettings.objects.filter(pk=1).values_list(
-                'commission_percent', flat=True
-            ).first()
-        except (OperationalError, ProgrammingError):
-            commission_percent = None
-        if commission_percent is None:
-            commission_percent = Decimal(str(settings.PLATFORM_COMMISSION_PERCENT))
+        commission_percent = PlatformIntegrationSettings.get_runtime_value('commission_percent')
 
         fee_rate = commission_percent / Decimal('100')
 
@@ -187,8 +179,11 @@ class EscrowAccount(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.auto_release_date:
+            from apps.gh_accounts.models import PlatformIntegrationSettings
+
+            release_days = PlatformIntegrationSettings.get_runtime_value('escrow_release_days')
             self.auto_release_date = timezone.now() + timezone.timedelta(
-                days=settings.ESCROW_RELEASE_DAYS
+                days=release_days
             )
         super().save(*args, **kwargs)
 

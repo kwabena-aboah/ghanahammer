@@ -123,10 +123,12 @@ def checkout(request, auction_id):
 
         messages.error(request, str(result.get('message') or 'Payment initialization failed.'))
 
+    from apps.gh_accounts.models import PlatformIntegrationSettings
+
     return render(request, 'payments/checkout.html', {
         'auction': auction,
         'amount': amount,
-        'paystack_public_key': settings.PAYSTACK_PUBLIC_KEY,
+        'paystack_public_key': PlatformIntegrationSettings.get_runtime_value('paystack_public_key'),
     })
 
 

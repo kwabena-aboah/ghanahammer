@@ -16,10 +16,19 @@ from django.utils import timezone
 logger = logging.getLogger(__name__)
 
 PAYSTACK_BASE = 'https://api.paystack.co'
-HEADERS = lambda: {
-    'Authorization': f'Bearer {settings.PAYSTACK_SECRET_KEY}',
-    'Content-Type': 'application/json',
-}
+
+
+def _paystack_secret_key():
+    from apps.gh_accounts.models import PlatformIntegrationSettings
+
+    return PlatformIntegrationSettings.get_runtime_value('paystack_secret_key')
+
+
+def HEADERS():
+    return {
+        'Authorization': f'Bearer {_paystack_secret_key()}',
+        'Content-Type': 'application/json',
+    }
 
 # Paystack mobile money provider codes
 MOMO_PROVIDERS = {
@@ -530,7 +539,7 @@ class PaystackService:
 
     def verify_webhook_signature(self, payload_bytes, signature_header):
         """Verify Paystack webhook HMAC-SHA512 signature"""
-        secret = settings.PAYSTACK_SECRET_KEY.encode('utf-8')
+        secret = _paystack_secret_key().encode('utf-8')
         computed = hmac.new(secret, payload_bytes, hashlib.sha512).hexdigest()
         return hmac.compare_digest(computed, signature_header)
 

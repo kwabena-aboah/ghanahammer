@@ -1,202 +1,140 @@
-# 🔨 94arr — Ghana's Premier Online Auction Platform
+# 94arr
 
-A full-featured auction marketplace built for Ghana, with real-time bidding,
-mobile money integration, escrow payments, AI features, and more.
+94arr is a Django-based online auction marketplace for Ghana. It supports administrator-managed listings, online bidding, Paystack payments, escrow, identity verification, and buyer/seller notifications.
 
-## ✨ Feature Highlights
+## Features
 
-| Feature                                        | Status |
-| ---------------------------------------------- | ------ |
-| Real-time WebSocket bidding                    | ✅     |
-| Auto-bidding (Proxy Bidding)                   | ✅     |
-| Bid Sniper Protection (auto-extend)            | ✅     |
-| Escrow Payment System                          | ✅     |
-| Paystack (Card, MoMo, Bank Transfer)           | ✅     |
-| MTN MoMo / Telecel / AirtelTigo                | ✅     |
-| KYC Verification                               | ✅     |
-| Two-Factor Authentication (2FA)                | ✅     |
-| WhatsApp Notifications                         | ✅     |
-| AI Price Recommendations                       | ✅     |
-| AI Description Generator                       | ✅     |
-| Demand Forecasting                             | ✅     |
-| Fraud Detection                                | ✅     |
-| Seller Analytics Dashboard                     | ✅     |
-| Exclusive auction privileges for all signed‑in users | ✅     |
-| Admin‑only listing creation                        | ✅     |
-| Bulk CSV/Excel Import                          | ✅     |
-| Saved Searches & Smart Alerts                  | ✅     |
-| VIP Early Access                               | ✅     |
-| Featured & Sponsored Listings                  | ✅     |
-| Reserve Price Auctions                         | ✅     |
-| Buy Now + Auction                              | ✅     |
-| Live Video Auctions                            | ✅     |
-| In-App Messaging & Negotiation                 | ✅     |
-| Multi-Vendor Marketplace                       | ✅     |
-| Advanced Search Filters                        | ✅     |
-| Auction Scheduling                             | ✅     |
-| Seller Verification Badge                      | ✅     |
-| Watchlist                                      | ✅     |
+- Browse and search auction listings, categories, and live auctions.
+- Staff-only listing creation, editing, and CSV/Excel imports.
+- Manual and guest bidding, proxy auto-bidding, and anti-sniping extensions.
+- Scheduled auctions, watchlists, saved searches, and matching-item alerts.
+- Paystack card, mobile money, and bank-transfer payment flows with escrow tracking.
+- KYC document submission and a configurable high-value bidding threshold.
+- In-app notifications, email alerts, optional WhatsApp Business notifications, and in-app messaging.
+- Rule-based price recommendations, listing-description generation, and demand forecasts.
+- Staff settings for API credentials, commission, auction limits, escrow timing, KYC, Axes lockout, and Celery scheduling.
 
-## 🛠️ Tech Stack
+## Technology
 
-- **Backend**: Django 5.1, Django REST Framework
-- **Frontend**: Vue 3 (CDN), Bootstrap 5.3, Bootstrap Icons
-- **Real-time**: Django Channels 4, WebSockets, Redis
-- **Task Queue**: Celery + Redis
-- **Database**: PostgreSQL (prod), SQLite (dev)
-- **Payments**: Paystack (cards, mobile money, bank transfer)
-- **Notifications**: WhatsApp Business API, Email, In-App WebSocket
-- **AI**: Rule-based engine (extendable to Claude API)
-- **Storage**: WhiteNoise (static), Cloudflare R2 (media, optional)
-- **Hosting**: Render.com or Namecheap
+- Python 3.11+ and Django 5.1
+- Django REST Framework, Django Channels, and Bootstrap 5
+- PostgreSQL in production; SQLite can be used locally
+- Celery and Redis for background tasks and production channel layers
+- Paystack for payment processing
+- WhiteNoise for static assets; Cloudflare R2 is optional for media storage
 
-## 🚀 Quick Start (Local Development)
+## Local Development
 
-### Prerequisites
-
-- Python 3.11+
-- pip
-- (Optional) Redis for Celery/Channels
+Create an environment and install dependencies:
 
 ```bash
-# 1. Clone and setup
-cd 94arr
-python -m venv venv
-source venv/bin/activate   # Windows: venv\Scripts\activate
-
-# 2. Install dependencies
+python3.11 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
-
-# 3. Configure environment
-cp .env.example .env
-# Edit .env — at minimum set SECRET_KEY
-
-# 4. Run migrations
-python manage.py migrate --settings=auction_platform.settings.development
-
-# 5. Create categories and initial data
-python manage.py shell --settings=auction_platform.settings.development
->>> from setup_data import create_initial_data; create_initial_data()
-
-# 6. Create superuser
-python manage.py createsuperuser --settings=auction_platform.settings.development
-
-# 7. Run dev server
-python manage.py runserver --settings=auction_platform.settings.development
 ```
 
-Visit: http://localhost:8000 | Admin: http://localhost:8000/admin/
+Use the development settings and a local SQLite database. Set a local-only Django secret key before starting the application:
 
-## 🌐 Deployment on Render.com
-
-1. Push code to GitHub
-2. Create new Web Service on Render → connect GitHub repo
-3. Set **Build Command**:
-   ```
-   pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate --noinput
-   ```
-4. Set **Start Command**:
-   ```
-   gunicorn auction_platform.asgi:application -k uvicorn.workers.UvicornWorker --bind 0.0.0.0:$PORT
-   ```
-5. Add environment variables from `.env.example`
-6. Add PostgreSQL database (Render managed)
-7. Add Redis instance (Render managed)
-8. Create separate Worker services for Celery worker and beat
-
-## 💳 Paystack Setup
-
-1. Register at [paystack.com](https://paystack.com)
-2. Get API keys from Dashboard → Settings → API Keys
-3. Register your webhook URL: `https://yourdomain.com/payments/webhook/paystack/`
-4. Whitelist webhook events: `charge.success`, `transfer.success`, `refund.failed`
-
-## 📱 WhatsApp Notifications
-
-1. Create Meta Business Account
-2. Set up WhatsApp Business API
-3. Add `WHATSAPP_API_TOKEN` and `WHATSAPP_PHONE_NUMBER_ID` to `.env`
-
-## 📁 Project Structure
-
-```
-94arr/
-├── auction_platform/         # Django project config
-│   ├── settings/
-│   │   ├── base.py          # Shared settings
-│   │   ├── development.py   # Local dev overrides
-│   │   └── production.py    # Production settings
-│   ├── urls.py              # Root URL configuration
-│   ├── asgi.py              # ASGI + WebSocket config
-│   └── celery.py            # Celery configuration
-│
-├── apps/
-│   ├── accounts/            # Users, profiles, subscriptions, 2FA
-│   ├── auctions/            # Listings, categories, watchlist, bulk import
-│   ├── bidding/             # Bids, auto-bidding, bid credits, fraud
-│   ├── payments/            # Paystack, escrow, bank transfer, MoMo
-│   ├── messaging/           # In-app chat, negotiation room
-│   ├── analytics/           # Seller dashboard, market trends
-│   ├── kyc/                 # Identity verification
-│   ├── notifications/       # In-app, WhatsApp, email alerts
-│   └── ai_engine/           # Price recommendation, descriptions, forecasting
-│
-├── templates/               # Django HTML templates
-│   ├── base/base.html       # Master layout with navbar, footer
-│   ├── auctions/            # Listing pages
-│   ├── dashboard/           # Seller/buyer dashboard
-│   ├── payments/            # Checkout, escrow
-│   └── messaging/           # Chat interface
-│
-├── auction_platform/static/
-│   ├── css/94arr.css  # Main stylesheet
-│   ├── js/94arr.js    # Utility functions
-│   └── js/bidding-app.js    # Vue 3 real-time bidding component
-│
-├── requirements.txt
-├── manage.py
-├── .env.example
-└── deploy/
-    └── render.yaml          # Render.com deployment config
+```bash
+export DJANGO_SETTINGS_MODULE=auction_platform.settings.development
+export DATABASE_URL="sqlite:///$PWD/db.sqlite3"
+export SECRET_KEY="replace-with-a-random-local-secret"
+python manage.py migrate
+python setup_data.py
+python manage.py createsuperuser
+python manage.py runserver
 ```
 
-## 🏛️ Database Models
+Open `http://127.0.0.1:8000/`. Django admin is at `/admin/`; the system administrator settings panel is under `/dashboard/settings/`.
 
-| Model                   | App           | Purpose                            |
-| ----------------------- | ------------- | ---------------------------------- |
-| User                    | accounts      | Extended user with plan, KYC, MoMo |
-| SavedSearch             | accounts      | Smart alerts configuration         |
-| SubscriptionPayment     | accounts      | Plan payment history               |
-| SellerReview            | accounts      | Buyer→seller ratings               |
-| Category                | auctions      | Hierarchical categories            |
-| Auction                 | auctions      | Core listing with all fields       |
-| AuctionImage            | auctions      | Multiple images per listing        |
-| Watchlist               | auctions      | User watching an auction           |
-| Bid                     | bidding       | Individual bid records             |
-| AutoBid                 | bidding       | Proxy bidding configuration        |
-| BidCreditPackage        | bidding       | Credit pack definitions            |
-| FraudFlag               | bidding       | Fraud detection alerts             |
-| Payment                 | payments      | Paystack transaction records       |
-| EscrowAccount           | payments      | Escrow fund holding                |
-| BankTransferInstruction | payments      | Manual bank transfer details       |
-| MessageThread           | messaging     | Conversation between users         |
-| Message                 | messaging     | Individual messages + offers       |
-| Notification            | notifications | In-app notification records        |
-| KYCDocument             | kyc           | Identity verification docs         |
-| AuctionView             | analytics     | View tracking                      |
-| MarketAnalytics         | analytics     | Pre-computed market data           |
+The development settings use an in-memory Channels layer, console email, and eager Celery tasks, so Redis is not required for basic local testing. Real WebSocket delivery and background workers require the production services.
 
-## 🔐 Security Features
+Run checks and tests with:
 
-- Django Axes (brute force protection)
-- TOTP Two-Factor Authentication
-- Paystack webhook HMAC-SHA512 signature verification
-- KYC verification for high-value transactions
-- Rate limiting on bid placement API
-- Fraud detection scoring on every bid
-- CSRF protection on all forms
-- SSL/HTTPS enforced in production
+```bash
+python manage.py check
+python manage.py test
+```
 
-## 📄 License
+## Administrator Settings
 
-Proprietary — Sikaba Systems © 2026. All rights reserved.
+Staff users manage system-wide values at **Dashboard > Settings > System Settings & Integrations**. Available controls include:
+
+- Paystack public/secret keys, WhatsApp Business credentials, email delivery, and Cloudflare/R2 credentials.
+- Platform commission, sniper timing, image limits, and featured-listing price.
+- Escrow release timing and high-value KYC enforcement/threshold.
+- Axes failed-login limit and lockout duration.
+- Celery broker/backend, timezone, and periodic task intervals.
+
+API credentials are encrypted in the database and are not displayed after saving. Encryption uses Django's `SECRET_KEY`; keep that key stable and backed up or saved credentials cannot be decrypted. Celery connection, timezone, and schedule changes require restarting the Celery worker and beat processes. Database migrations must be applied before the settings panel is available.
+
+## HTTP Routes and API
+
+Useful page routes:
+
+| Route                                    | Access                                          |
+| ---------------------------------------- | ----------------------------------------------- |
+| `/`                                      | Public homepage                                 |
+| `/auctions/`                             | Public auction search                           |
+| `/about/`, `/contact/`, `/how-it-works/` | Public information pages                        |
+| `/accounts/login/`                       | Sign in                                         |
+| `/dashboard/`                            | Signed-in users                                 |
+| `/dashboard/settings/`                   | Signed-in users; system controls are staff-only |
+| `/admin/`                                | Django administrator site                       |
+
+Implemented REST endpoints:
+
+| Method and route                        | Access                                                            |
+| --------------------------------------- | ----------------------------------------------------------------- |
+| `POST /api/v1/bidding/place/`           | Guest or signed-in bid; guest bids require name, email, and phone |
+| `POST /api/v1/bidding/auto-bid/`        | Signed-in user                                                    |
+| `POST /api/v1/auctions/<uuid>/watch/`   | Signed-in user                                                    |
+| `POST /api/v1/ai/price-recommendation/` | Signed-in user                                                    |
+| `POST /api/v1/ai/generate-description/` | Signed-in user                                                    |
+| `POST /api/v1/ai/demand-forecast/`      | Signed-in user                                                    |
+| `POST /payments/webhook/paystack/`      | Paystack webhook; requires a valid signature                      |
+
+The account, payment, messaging, and analytics API URL modules currently have no routes. Their `/api/v1/<module>/` roots return 404; the auction API has a watch endpoint but no collection-root endpoint. Do not treat these namespaces as implemented APIs.
+
+## Deployment Notes
+
+Set `DJANGO_SETTINGS_MODULE=auction_platform.settings.production`, `SECRET_KEY`, `DATABASE_URL`, `ALLOWED_HOSTS`, and the required service credentials in the hosting environment. The WSGI and management-command defaults are development settings; production hosts must explicitly select production settings.
+
+- **Render:** `render.yaml` installs dependencies, collects static files, and runs migrations. Configure `DJANGO_SETTINGS_MODULE` and `REDIS_URL` in the service environment. Its current web start command uses WSGI; WebSocket bidding/notifications require an ASGI server and Redis. `deploy/render.yaml` contains a separate worker/beat deployment example.
+- **Vercel:** `vercel.json` routes requests to the WSGI application and `build.sh` collects static files and applies migrations. Configure production environment variables in the Vercel project. The WSGI deployment does not provide WebSocket support.
+- **Namecheap:** See [deploy/namecheap/README.md](deploy/namecheap/README.md). Shared hosting does not normally provide persistent Redis, WebSockets, or Celery workers.
+
+## HTTP Status Smoke Check
+
+Representative routes were checked locally with Django's test client using development settings and a fresh SQLite database on 2026-12-01. No 500 responses were observed in the checked routes.
+
+- `200`: public pages such as `/`, `/about/`, `/contact/`, and `/auctions/`.
+- `301`: requesting common page URLs without the trailing slash, such as `/about`, is normalized to `/about/` by Django's `APPEND_SLASH` behavior.
+- `302`: dashboard/notification pages redirect unauthenticated users to sign-in; staff-only category management redirects non-staff users to `/auctions/`.
+- `400`: malformed bid payloads and webhook requests with invalid signatures are rejected.
+- `405`: GET requests to POST-only endpoints, including the Paystack webhook and bid-placement API.
+- `404`: unknown URLs and the currently unimplemented API roots listed above.
+
+These are local smoke-check results, not a production availability or load test. Re-run the checks against the deployed environment after migrations and environment variables are configured.
+
+## Project Layout
+
+```text
+apps/
+  ai_engine/       AI price, description, and demand services
+  analytics/       Auction analytics
+  bidding/         Manual and automatic bidding
+  gh_accounts/     Users, dashboards, and platform settings
+  gh_auctions/     Categories, listings, and auction pages
+  kyc/             Identity document workflows
+  messaging/       In-app conversations
+  notifications/   In-app, email, and WhatsApp delivery
+  payments/        Paystack, escrow, and bank transfer
+auction_platform/  Django settings, WSGI/ASGI, and Celery setup
+templates/         Django templates
+static/            CSS, JavaScript, and brand assets
+```
+
+## License
+
+Proprietary. Sikaba Systems. All rights reserved.

@@ -87,6 +87,7 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'allauth.account.middleware.AccountMiddleware',
+    'apps.gh_accounts.middleware.DynamicAxesSettingsMiddleware',
     'axes.middleware.AxesMiddleware',
     # 'simple_history.middleware.HistoryRequestMiddleware',  # requires django-simple-history
 ]

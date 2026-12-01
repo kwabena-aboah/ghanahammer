@@ -2,6 +2,7 @@
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.http import HttpResponseForbidden
+from django.core.exceptions import ValidationError
 
 
 staff_member_required = user_passes_test(lambda user: user.is_staff)
@@ -11,6 +12,51 @@ from django.db.models import Sum, Count, Q
 from django.db.utils import OperationalError, ProgrammingError
 from django.conf import settings
 from django.utils import timezone
+
+
+PLATFORM_SETTING_GROUPS = (
+    ('Auction Settings', (
+        ('auction_sniper_extension_minutes', 'Sniper extension (minutes)', 'number', 1, 1440, 1),
+        ('auction_sniper_threshold_minutes', 'Sniper threshold (minutes)', 'number', 1, 1440, 1),
+        ('auction_max_images_per_listing', 'Maximum images per listing', 'number', 1, 50, 1),
+        ('auction_featured_listing_price_ghs', 'Featured listing price (GHS)', 'number', 0, 1000000, '0.01'),
+    )),
+    ('Escrow and KYC', (
+        ('escrow_release_days', 'Escrow release period (days)', 'number', 1, 365, 1),
+        ('kyc_required_for_high_value', 'Require KYC for high-value bids', 'boolean', None, None, None),
+        ('kyc_high_value_threshold_ghs', 'High-value KYC threshold (GHS)', 'number', 0, 1000000000, '0.01'),
+    )),
+    ('Brute-force Protection', (
+        ('axes_failure_limit', 'Failed attempts before lockout', 'number', 1, 100, 1),
+        ('axes_cooloff_time_hours', 'Lockout duration (hours)', 'number', 1, 720, 1),
+    )),
+    ('Celery', (
+        ('celery_timezone', 'Scheduler timezone', 'text', None, None, None),
+        ('celery_close_expired_interval_seconds', 'Close expired auctions (seconds)', 'number', 5, 604800, 1),
+        ('celery_activate_scheduled_interval_seconds', 'Activate scheduled auctions (seconds)', 'number', 5, 604800, 1),
+        ('celery_activate_vip_previews_interval_seconds', 'Activate previews (seconds)', 'number', 5, 604800, 1),
+        ('celery_process_auto_bids_interval_seconds', 'Process auto-bids (seconds)', 'number', 5, 604800, 1),
+        ('celery_ending_soon_interval_seconds', 'Ending-soon alerts (seconds)', 'number', 5, 604800, 1),
+        ('celery_refresh_analytics_interval_seconds', 'Refresh analytics (seconds)', 'number', 5, 604800, 1),
+        ('celery_release_escrow_interval_seconds', 'Release escrow (seconds)', 'number', 5, 604800, 1),
+    )),
+)
+
+PLATFORM_SECRET_GROUPS = (
+    ('Paystack API', (
+        ('paystack_public_key', 'Public key', 'Remove saved public key'),
+        ('paystack_secret_key', 'Secret key', 'Remove saved secret key'),
+    )),
+    ('WhatsApp Business API', (
+        ('whatsapp_api_token', 'API token', 'Remove saved token'),
+        ('whatsapp_phone_number_id', 'Phone number ID', 'Remove saved ID'),
+        ('whatsapp_business_account_id', 'Business account ID', 'Remove saved ID'),
+    )),
+    ('Celery Connection', (
+        ('celery_broker_url', 'Broker URL', 'Remove saved broker URL'),
+        ('celery_result_backend', 'Result backend URL', 'Remove saved result backend'),
+    )),
+)
 
 
 @login_required
@@ -325,6 +371,8 @@ def account_settings(request):
     integration_settings = None
     integration_status = {}
     integration_schema_ready = False
+    runtime_setting_groups = []
+    credential_groups = []
     if request.method == 'POST':
         action = request.POST.get('action')
 
@@ -345,23 +393,7 @@ def account_settings(request):
             if not user.is_staff:
                 return HttpResponseForbidden()
             from apps.gh_accounts.models import PlatformIntegrationSettings
-            from decimal import Decimal, InvalidOperation
-
-            commission_percent = None
-            if 'commission_percent' in request.POST:
-                try:
-                    commission_percent = Decimal(request.POST['commission_percent'])
-                except InvalidOperation:
-                    messages.error(request, 'Commission must be a number from 0 to 100.')
-                    return redirect('dashboard_settings')
-                if (
-                    not commission_percent.is_finite()
-                    or commission_percent < 0
-                    or commission_percent > 100
-                    or commission_percent.quantize(Decimal('0.01')) != commission_percent
-                ):
-                    messages.error(request, 'Commission must be a number from 0 to 100 with at most two decimal places.')
-                    return redirect('dashboard_settings')
+            from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
             try:
                 integration_settings = PlatformIntegrationSettings.get_solo()
@@ -371,8 +403,24 @@ def account_settings(request):
                     'Platform settings are unavailable because the database migrations have not been applied.',
                 )
                 return redirect('dashboard_settings')
-            if commission_percent is not None:
-                integration_settings.commission_percent = commission_percent
+            for field in PlatformIntegrationSettings.RUNTIME_SETTING_FIELDS:
+                if field not in request.POST:
+                    continue
+                try:
+                    value = integration_settings._meta.get_field(field).clean(
+                        request.POST[field], integration_settings
+                    )
+                except ValidationError as error:
+                    messages.error(request, f'Invalid {field.replace("_", " ")}: {error.messages[0]}')
+                    return redirect('dashboard_settings')
+                setattr(integration_settings, field, value)
+
+            try:
+                ZoneInfo(integration_settings.celery_timezone)
+            except (ZoneInfoNotFoundError, ValueError):
+                messages.error(request, 'Enter a valid IANA timezone for Celery.')
+                return redirect('dashboard_settings')
+
             integration_settings.email_provider = request.POST.get('email_provider', 'smtp')
             if integration_settings.email_provider not in {'smtp', 'sendgrid'}:
                 integration_settings.email_provider = 'smtp'
@@ -387,6 +435,13 @@ def account_settings(request):
                 'cloudflare_r2_bucket_name',
                 'cloudflare_r2_public_domain',
                 'email_api_key',
+                'paystack_public_key',
+                'paystack_secret_key',
+                'whatsapp_api_token',
+                'whatsapp_phone_number_id',
+                'whatsapp_business_account_id',
+                'celery_broker_url',
+                'celery_result_backend',
             )
             for field in credential_fields:
                 if request.POST.get(f'clear_{field}'):
@@ -395,7 +450,11 @@ def account_settings(request):
                     credentials[field] = request.POST[field].strip()
             integration_settings.set_credentials(credentials)
             integration_settings.save()
-            messages.success(request, 'Platform integration settings saved.')
+            PlatformIntegrationSettings.invalidate_runtime_configuration()
+            messages.success(
+                request,
+                'Platform settings saved. Celery broker, schedule, and timezone changes require a worker/beat restart.',
+            )
             return redirect('dashboard_settings')
 
         return redirect('dashboard_settings')
@@ -424,12 +483,53 @@ def account_settings(request):
                     'cloudflare_r2_bucket_name',
                     'cloudflare_r2_public_domain',
                     'email_api_key',
+                    'paystack_public_key',
+                    'paystack_secret_key',
+                    'whatsapp_api_token',
+                    'whatsapp_phone_number_id',
+                    'whatsapp_business_account_id',
+                    'celery_broker_url',
+                    'celery_result_backend',
                 )
             }
+            for title, fields in PLATFORM_SETTING_GROUPS:
+                runtime_setting_groups.append({
+                    'title': title,
+                    'fields': [
+                        {
+                            'name': name,
+                            'label': label,
+                            'type': field_type,
+                            'min': minimum,
+                            'max': maximum,
+                            'step': step,
+                            'has_min': minimum is not None,
+                            'has_max': maximum is not None,
+                            'has_step': step is not None,
+                            'value': getattr(integration_settings, name),
+                        }
+                        for name, label, field_type, minimum, maximum, step in fields
+                    ],
+                })
+            for title, fields in PLATFORM_SECRET_GROUPS:
+                credential_groups.append({
+                    'title': title,
+                    'fields': [
+                        {
+                            'name': name,
+                            'label': label,
+                            'clear_label': clear_label,
+                            'configured': integration_status.get(name, False),
+                        }
+                        for name, label, clear_label in fields
+                    ],
+                })
 
     return render(request, 'dashboard/settings.html', {
         'user': user,
         'integration_settings': integration_settings,
         'integration_status': integration_status,
         'integration_schema_ready': integration_schema_ready,
+        'runtime_setting_groups': runtime_setting_groups,
+        'credential_groups': credential_groups,
     })
