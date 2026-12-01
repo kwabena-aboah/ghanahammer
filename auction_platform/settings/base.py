@@ -15,10 +15,10 @@ SECRET_KEY = config('SECRET_KEY', default='1234567890-MOPINUYBHVGTRFCDEXSWQAZqaz
 
 DEBUG = config('DEBUG', default=True, cast=bool)
 
-ALLOWED_HOSTS = config(
+ALLOWED_HOSTS = str(config(
     "ALLOWED_HOSTS",
     default="localhost,127.0.0.1,.vercel.app"
-).split(",")
+)).split(",")
 
 ALLOWED_HOSTS = [
     host.strip()
@@ -116,9 +116,15 @@ ASGI_APPLICATION = 'auction_platform.asgi.application'
 
 # Database
 _DEFAULT_DB_URL = f"sqlite:///{BASE_DIR / 'db.sqlite3'}"
+DATABASE_URL = str(config('DATABASE_URL', default=_DEFAULT_DB_URL) or _DEFAULT_DB_URL)
+if DATABASE_URL.startswith('mysql://'):
+    import pymysql
+
+    pymysql.install_as_MySQLdb()
+
 DATABASES = {
     'default': dj_database_url.config(
-        default=config('DATABASE_URL', default=_DEFAULT_DB_URL) or _DEFAULT_DB_URL,
+        default=DATABASE_URL,
         conn_max_age=0 if IS_VERCEL else 600,
     )
 }

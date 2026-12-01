@@ -1,5 +1,5 @@
 # Copy to the application root as .htaccess after replacing the paths.
 PassengerEnabled On
-PassengerAppRoot /home/CPANEL_USER/ghanahammer
+PassengerAppRoot /home/CPANEL_USER/94arr
 PassengerBaseURI /
-PassengerPython /home/CPANEL_USER/virtualenv/ghanahammer/3.11/bin/python
+PassengerPython /home/CPANEL_USER/virtualenv/94arr/3.11/bin/python

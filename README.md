@@ -18,7 +18,7 @@
 
 - Python 3.11+ and Django 5.1
 - Django REST Framework, Django Channels, and Bootstrap 5
-- PostgreSQL in production; SQLite can be used locally
+- PostgreSQL on Render, MySQL on Namecheap, and SQLite for local development
 - Celery and Redis for background tasks and production channel layers
 - Paystack for payment processing
 - WhiteNoise for static assets; Cloudflare R2 is optional for media storage
@@ -102,7 +102,7 @@ Set `DJANGO_SETTINGS_MODULE=auction_platform.settings.production`, `SECRET_KEY`,
 
 - **Render:** `render.yaml` installs dependencies, collects static files, and runs migrations. Configure `DJANGO_SETTINGS_MODULE` and `REDIS_URL` in the service environment. Its current web start command uses WSGI; WebSocket bidding/notifications require an ASGI server and Redis. `deploy/render.yaml` contains a separate worker/beat deployment example.
 - **Vercel:** `vercel.json` routes requests to the WSGI application and `build.sh` collects static files and applies migrations. Configure production environment variables in the Vercel project. The WSGI deployment does not provide WebSocket support.
-- **Namecheap:** See [deploy/namecheap/README.md](deploy/namecheap/README.md). Shared hosting does not normally provide persistent Redis, WebSockets, or Celery workers.
+- **Namecheap:** See [deploy/namecheap/README.md](deploy/namecheap/README.md) for cPanel MySQL and Passenger setup. Shared hosting does not normally provide persistent Redis or WebSocket services; the guide covers the reduced-feature configuration.
 
 ## HTTP Status Smoke Check
 
