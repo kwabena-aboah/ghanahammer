@@ -7,7 +7,7 @@ import requests
 from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.utils import timezone
 
-from apps.gh_accounts.models import User
+from apps.gh_accounts.models import PlatformIntegrationSettings, User
 from apps.gh_auctions.models import Auction, Category
 from apps.payments.models import EscrowAccount, Payment
 from apps.payments.paystack_service import PaystackService
@@ -162,6 +162,21 @@ class EscrowPayoutIntegrationTests(TestCase):
             buyer_confirmed=True,
             auto_release_date=now,
         )
+
+    def test_new_payment_uses_administrator_commission_rate(self):
+        integration_settings = PlatformIntegrationSettings.get_solo()
+        integration_settings.commission_percent = Decimal('7.50')
+        integration_settings.save(update_fields=['commission_percent'])
+
+        payment = Payment.objects.create(
+            user=self.buyer,
+            auction=self.escrow.auction,
+            payment_type=Payment.TYPE_BID_WIN,
+            amount_ghs=Decimal('200.00'),
+        )
+
+        self.assertEqual(payment.platform_fee_ghs, Decimal('15.00'))
+        self.assertEqual(payment.net_to_seller_ghs, Decimal('185.00'))
 
     @patch('apps.notifications.services.NotificationService.create_in_app')
     @patch('apps.payments.paystack_service.requests.post')

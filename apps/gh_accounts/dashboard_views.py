@@ -1,6 +1,7 @@
 """apps/accounts/dashboard_views.py — Seller/Buyer Dashboard"""
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required, user_passes_test
+from django.http import HttpResponseForbidden
 
 
 staff_member_required = user_passes_test(lambda user: user.is_staff)
@@ -320,6 +321,8 @@ def messages_inbox(request):
 def account_settings(request):
     """Account settings - notifications, security, payment preferences"""
     user = request.user
+    integration_settings = None
+    integration_status = {}
     if request.method == 'POST':
         action = request.POST.get('action')
 
@@ -336,6 +339,79 @@ def account_settings(request):
             user.save(update_fields=['momo_number', 'momo_network'])
             messages.success(request, 'Payment preferences saved.')
 
+        elif action == 'integrations':
+            if not user.is_staff:
+                return HttpResponseForbidden()
+            from apps.gh_accounts.models import PlatformIntegrationSettings
+            from decimal import Decimal, InvalidOperation
+
+            commission_percent = None
+            if 'commission_percent' in request.POST:
+                try:
+                    commission_percent = Decimal(request.POST['commission_percent'])
+                except InvalidOperation:
+                    messages.error(request, 'Commission must be a number from 0 to 100.')
+                    return redirect('dashboard_settings')
+                if (
+                    not commission_percent.is_finite()
+                    or commission_percent < 0
+                    or commission_percent > 100
+                    or commission_percent.quantize(Decimal('0.01')) != commission_percent
+                ):
+                    messages.error(request, 'Commission must be a number from 0 to 100 with at most two decimal places.')
+                    return redirect('dashboard_settings')
+
+            integration_settings = PlatformIntegrationSettings.get_solo()
+            if commission_percent is not None:
+                integration_settings.commission_percent = commission_percent
+            integration_settings.email_provider = request.POST.get('email_provider', 'smtp')
+            if integration_settings.email_provider not in {'smtp', 'sendgrid'}:
+                integration_settings.email_provider = 'smtp'
+            integration_settings.email_from_email = request.POST.get('email_from_email', '').strip()
+            credentials = integration_settings.get_credentials()
+            credential_fields = (
+                'cloudflare_api_token',
+                'cloudflare_account_id',
+                'cloudflare_zone_id',
+                'cloudflare_r2_access_key_id',
+                'cloudflare_r2_secret_access_key',
+                'cloudflare_r2_bucket_name',
+                'cloudflare_r2_public_domain',
+                'email_api_key',
+            )
+            for field in credential_fields:
+                if request.POST.get(f'clear_{field}'):
+                    credentials.pop(field, None)
+                elif request.POST.get(field, '').strip():
+                    credentials[field] = request.POST[field].strip()
+            integration_settings.set_credentials(credentials)
+            integration_settings.save()
+            messages.success(request, 'Platform integration settings saved.')
+            return redirect('dashboard_settings')
+
         return redirect('dashboard_settings')
 
-    return render(request, 'dashboard/settings.html', {'user': user})
+    if user.is_staff:
+        from apps.gh_accounts.models import PlatformIntegrationSettings
+
+        integration_settings = PlatformIntegrationSettings.get_solo()
+        saved_credentials = integration_settings.get_credentials()
+        integration_status = {
+            key: bool(saved_credentials.get(key))
+            for key in (
+                'cloudflare_api_token',
+                'cloudflare_account_id',
+                'cloudflare_zone_id',
+                'cloudflare_r2_access_key_id',
+                'cloudflare_r2_secret_access_key',
+                'cloudflare_r2_bucket_name',
+                'cloudflare_r2_public_domain',
+                'email_api_key',
+            )
+        }
+
+    return render(request, 'dashboard/settings.html', {
+        'user': user,
+        'integration_settings': integration_settings,
+        'integration_status': integration_status,
+    })

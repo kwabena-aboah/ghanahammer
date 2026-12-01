@@ -8,6 +8,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
+from django.core.mail import send_mail
 from django.http import JsonResponse, HttpResponseForbidden
 from django.views.decorators.http import require_POST
 from django.db.models import Q, Count, Avg, Sum
@@ -18,7 +19,7 @@ from django.core.paginator import Paginator
 from django.utils.dateparse import parse_datetime
 
 from django import forms
-from apps.gh_auctions.forms import CategoryForm
+from apps.gh_auctions.forms import CategoryForm, ContactForm
 
 
 from apps.gh_auctions.models import Category, Auction, Watchlist, BulkImportBatch, AuctionImage, AuctionDocument, AuctionQuestion
@@ -521,6 +522,11 @@ def _save_auction(request, auction=None):
         messages.success(request, f'Auction saved as draft. Lot #{auction.lot_number}')
         return redirect('dashboard_my_auctions')
     else:
+        if status == 'active':
+            from apps.notifications.services import NotificationService
+            NotificationService.notify_auction_activated(auction)
+        from apps.gh_auctions.tasks import check_saved_searches_for_auction
+        check_saved_searches_for_auction.delay(str(auction.id))
         messages.success(request, f'Auction published successfully! Lot #{auction.lot_number}')
         return redirect('auction_detail', slug=auction.slug)
 
@@ -613,3 +619,33 @@ def auction_context(request):
         'sniper_minutes': settings.AUCTION_SNIPER_EXTENSION_MINUTES,
         'paystack_public_key': settings.PAYSTACK_PUBLIC_KEY,
     }
+
+
+def contact(request):
+    form = ContactForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        cleaned = form.cleaned_data
+        message = (
+            f"Name: {cleaned['name']}\n"
+            f"Email: {cleaned['email']}\n"
+            f"Phone: {cleaned['phone'] or 'Not provided'}\n\n"
+            f"{cleaned['message']}"
+        )
+        try:
+            send_mail(
+                subject=f"94arr website enquiry: {cleaned['name']}",
+                message=message,
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                recipient_list=[settings.CONTACT_EMAIL],
+                fail_silently=False,
+            )
+            messages.success(request, 'Your message has been sent. We will be in touch.')
+            return redirect('contact')
+        except Exception:
+            logger.exception('Unable to deliver contact form message')
+            messages.error(request, 'We could not send your message just now. Please email us directly.')
+
+    return render(request, 'pages/contact.html', {
+        'form': form,
+        'contact_email': settings.CONTACT_EMAIL,
+    })

@@ -1,6 +1,7 @@
 from decimal import Decimal
 from unittest.mock import patch, MagicMock
-from django.test import TestCase, Client
+from django.core import mail
+from django.test import TestCase, Client, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from datetime import timedelta
@@ -11,6 +12,37 @@ from apps.gh_auctions.tasks import activate_scheduled_auctions, close_expired_au
 from apps.bidding.models import Bid
 from apps.payments.models import Payment
 from apps.bidding.consumers import AuctionBiddingConsumer
+
+
+@override_settings(
+    EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
+    DEFAULT_FROM_EMAIL='website@example.com',
+    CONTACT_EMAIL='info@example.com',
+)
+class ContactPageTests(TestCase):
+    def test_valid_contact_message_is_emailed_to_support(self):
+        response = self.client.post(reverse('contact'), {
+            'name': 'Ama Mensah',
+            'email': 'ama@example.com',
+            'phone': '0240000000',
+            'message': 'I have equipment to sell.',
+        })
+
+        self.assertRedirects(response, reverse('contact'))
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ['info@example.com'])
+        self.assertIn('ama@example.com', mail.outbox[0].body)
+
+    def test_invalid_contact_message_is_not_sent(self):
+        response = self.client.post(reverse('contact'), {
+            'name': 'Ama Mensah',
+            'email': 'not-an-email',
+            'message': 'I have equipment to sell.',
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(mail.outbox), 0)
+        self.assertTrue(response.context['form'].errors)
 
 
 class SubscriptionAndCreditRemovalTests(TestCase):
@@ -200,8 +232,9 @@ class AuctionTasksTests(TestCase):
         )
         self.category = Category.objects.create(name='Machinery', slug='machinery')
 
+    @patch('apps.notifications.services.NotificationService.notify_auction_active')
     @patch('apps.gh_auctions.tasks.check_saved_searches_for_auction.delay')
-    def test_activate_scheduled_and_preview_auctions(self, mock_saved_searches):
+    def test_activate_scheduled_and_preview_auctions(self, mock_saved_searches, mock_active_notification):
         now = timezone.now()
         # Scheduled auction whose start_time has arrived
         sched_due = Auction.objects.create(
@@ -257,6 +290,9 @@ class AuctionTasksTests(TestCase):
         self.assertEqual(sched_due.status, Auction.STATUS_ACTIVE)
         self.assertEqual(prev_due.status, Auction.STATUS_ACTIVE)
         self.assertEqual(future_sched.status, Auction.STATUS_SCHEDULED)
+        self.assertEqual(mock_active_notification.call_count, 2)
+        mock_active_notification.assert_any_call(self.seller, sched_due)
+        mock_active_notification.assert_any_call(self.seller, prev_due)
 
     @patch('apps.notifications.services.NotificationService.create_in_app')
     @patch('apps.notifications.services.NotificationService.notify_auction_won')

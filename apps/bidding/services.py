@@ -118,6 +118,10 @@ class BiddingService:
                         new_amount=amount,
                     )
 
+                NotificationService.notify_new_bid(
+                    auction.seller, auction, amount, bidder_name
+                )
+
                 # Account-based auto-bidders can still respond to guest bids.
                 self._trigger_auto_bids(auction, bidder, amount)
 

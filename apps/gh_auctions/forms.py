@@ -78,3 +78,23 @@ class CategoryForm(forms.ModelForm):
         if not slug and name:
             cleaned["slug"] = slugify(name)
         return cleaned
+
+
+class ContactForm(forms.Form):
+    name = forms.CharField(max_length=120, widget=forms.TextInput(attrs={
+        'class': 'form-control',
+        'autocomplete': 'name',
+    }))
+    email = forms.EmailField(widget=forms.EmailInput(attrs={
+        'class': 'form-control',
+        'autocomplete': 'email',
+    }))
+    phone = forms.CharField(max_length=30, required=False, widget=forms.TextInput(attrs={
+        'class': 'form-control',
+        'type': 'tel',
+        'autocomplete': 'tel',
+    }))
+    message = forms.CharField(max_length=5000, widget=forms.Textarea(attrs={
+        'class': 'form-control',
+        'rows': 5,
+    }))

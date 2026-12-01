@@ -4,6 +4,7 @@ Paystack integration: cards, bank transfers, mobile money
 Escrow system for high-value item protection
 """
 from django.db import models
+from django.db.utils import OperationalError, ProgrammingError
 from django.conf import settings
 from django.utils import timezone
 import uuid
@@ -98,7 +99,18 @@ class Payment(models.Model):
 
         amount = Decimal(str(self.amount_ghs))
 
-        fee_rate = Decimal(str(settings.PLATFORM_COMMISSION_PERCENT)) / Decimal('100')
+        try:
+            from apps.gh_accounts.models import PlatformIntegrationSettings
+
+            commission_percent = PlatformIntegrationSettings.objects.filter(pk=1).values_list(
+                'commission_percent', flat=True
+            ).first()
+        except (OperationalError, ProgrammingError):
+            commission_percent = None
+        if commission_percent is None:
+            commission_percent = Decimal(str(settings.PLATFORM_COMMISSION_PERCENT))
+
+        fee_rate = commission_percent / Decimal('100')
 
         self.platform_fee_ghs = amount * fee_rate
         self.net_to_seller_ghs = amount - self.platform_fee_ghs

@@ -280,6 +280,7 @@ DEFAULT_FROM_EMAIL = config(
     'DEFAULT_FROM_EMAIL',
     default=EMAIL_HOST_USER
 )
+CONTACT_EMAIL = config('CONTACT_EMAIL', default='info@94arr.com')
 
 SERVER_EMAIL = config(
     'SERVER_EMAIL',

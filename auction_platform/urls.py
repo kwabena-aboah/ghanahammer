@@ -5,6 +5,7 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.views.generic import TemplateView
 from apps.payments.views import release_mature_escrow_cron
+from apps.gh_auctions import views as auction_views
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -41,7 +42,7 @@ urlpatterns = [
     path('how-it-works/', TemplateView.as_view(template_name='pages/how_it_works.html'), name='how_it_works'),
     path('terms/', TemplateView.as_view(template_name='pages/terms.html'), name='terms'),
     path('privacy/', TemplateView.as_view(template_name='pages/privacy.html'), name='privacy'),
-    path('contact/', TemplateView.as_view(template_name='pages/contact.html'), name='contact'),
+    path('contact/', auction_views.contact, name='contact'),
     path('offer-assets/', TemplateView.as_view(template_name='pages/offer_assets.html'), name='offer_assets'),
 ]
 

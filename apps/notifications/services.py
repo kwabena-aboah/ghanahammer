@@ -152,7 +152,101 @@ class NotificationService:
     def notify_new_matching_item(user, auction, saved_search):
         title = f'New item matching "{saved_search.name}"'
         message = f'New listing: "{auction.title}" starting at GHS {auction.starting_price:,.2f}'
-        NotificationService.create_in_app(user, title, message, 'info', auction)
+        NotificationService.create_in_app(
+            user, title, message, 'info', auction, auction.get_absolute_url()
+        )
+        if user.email_notifications:
+            NotificationService._send_text_email(
+                user,
+                title,
+                f'{message}\n\nView the listing: https://94arr.com{auction.get_absolute_url()}',
+            )
+
+    @staticmethod
+    def notify_auction_active(user, auction):
+        title = f'Auction is live — {auction.lot_number}'
+        message = f'Bidding is now open for "{auction.title}".'
+        NotificationService.create_in_app(
+            user, title, message, 'info', auction, auction.get_absolute_url()
+        )
+        if user.email_notifications:
+            NotificationService._send_text_email(
+                user,
+                f'Auction is live — {auction.lot_number}',
+                f'Bidding is now open for "{auction.title}".\n\n'
+                f'View the auction: https://94arr.com{auction.get_absolute_url()}',
+            )
+
+    @staticmethod
+    def notify_auction_activated(auction):
+        from apps.gh_auctions.models import Watchlist
+
+        recipients = {auction.seller_id: auction.seller}
+        watchers = Watchlist.objects.filter(auction=auction).select_related('user')
+        for watch in watchers:
+            recipients[watch.user_id] = watch.user
+        for user in recipients.values():
+            NotificationService.notify_auction_active(user, auction)
+
+    @staticmethod
+    def notify_new_bid(user, auction, amount, bidder_name):
+        title = f'New bid on {auction.lot_number}'
+        message = f'{bidder_name} placed a bid of GHS {amount:,.2f} on "{auction.title}".'
+        NotificationService.create_in_app(
+            user, title, message, 'bid', auction, auction.get_absolute_url()
+        )
+        if user.email_notifications:
+            NotificationService._send_text_email(
+                user,
+                title,
+                f'{message}\n\nView the auction: https://94arr.com{auction.get_absolute_url()}',
+            )
+
+    @staticmethod
+    def _send_text_email(user, subject, message):
+        NotificationService._deliver_email(user, subject, message)
+
+    @staticmethod
+    def _deliver_email(user, subject, message, html_message=''):
+        try:
+            from apps.gh_accounts.models import PlatformIntegrationSettings
+
+            integration = PlatformIntegrationSettings.get_solo()
+            credentials = integration.get_credentials()
+            api_key = credentials.get('email_api_key', '')
+            from_email = integration.email_from_email or settings.DEFAULT_FROM_EMAIL
+            if integration.email_provider == 'sendgrid' and api_key:
+                content = [{'type': 'text/plain', 'value': message}]
+                if html_message:
+                    content.append({'type': 'text/html', 'value': html_message})
+                response = requests.post(
+                    'https://api.sendgrid.com/v3/mail/send',
+                    headers={
+                        'Authorization': f'Bearer {api_key}',
+                        'Content-Type': 'application/json',
+                    },
+                    json={
+                        'personalizations': [{'to': [{'email': user.email}]}],
+                        'from': {'email': from_email},
+                        'subject': f'[94arr] {subject}',
+                        'content': content,
+                    },
+                    timeout=15,
+                )
+                if response.status_code != 202:
+                    logger.warning('SendGrid delivery failed with status %s', response.status_code)
+                return
+
+            send_mail(
+                subject=f'[94arr] {subject}',
+                message=message,
+                from_email=from_email,
+                recipient_list=[user.email],
+                html_message=html_message or None,
+                fail_silently=True,
+            )
+        except Exception as e:
+            logger.exception(f'Email send error: {e}')
 
     # ─── Email Sender ─────────────────────────────────────────────
 
@@ -160,14 +254,7 @@ class NotificationService:
     def _send_email(user, subject, template, context):
         try:
             html = render_to_string(template, context)
-            send_mail(
-                subject=f'[94arr] {subject}',
-                message='',
-                from_email=settings.DEFAULT_FROM_EMAIL,
-                recipient_list=[user.email],
-                html_message=html,
-                fail_silently=True,
-            )
+            NotificationService._deliver_email(user, subject, '', html)
         except Exception as e:
             logger.exception(f'Email send error: {e}')
 

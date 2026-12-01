@@ -4,7 +4,14 @@ User profiles, subscriptions, verification badges
 """
 from django.db import models
 from django.contrib.auth.models import AbstractUser
+from django.conf import settings
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.utils import timezone
+from cryptography.fernet import Fernet, InvalidToken
+import base64
+import hashlib
+import json
+from decimal import Decimal
 try:
     from simple_history.models import HistoricalRecords
     _history_available = True
@@ -161,3 +168,50 @@ class SellerReview(models.Model):
         if avg:
             self.seller.seller_rating = round(avg, 2)
             self.seller.save(update_fields=['seller_rating'])
+
+
+class PlatformIntegrationSettings(models.Model):
+    EMAIL_PROVIDER_CHOICES = [
+        ('smtp', 'Django email backend (SMTP)'),
+        ('sendgrid', 'SendGrid API'),
+    ]
+
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    email_provider = models.CharField(max_length=20, choices=EMAIL_PROVIDER_CHOICES, default='smtp')
+    email_from_email = models.EmailField(blank=True)
+    commission_percent = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        default=Decimal('5.00'),
+        validators=[MinValueValidator(Decimal('0')), MaxValueValidator(Decimal('100'))],
+    )
+    encrypted_credentials = models.TextField(blank=True)
+
+    class Meta:
+        verbose_name = 'Platform integration settings'
+        verbose_name_plural = 'Platform integration settings'
+
+    def __str__(self):
+        return 'Platform integration settings'
+
+    @classmethod
+    def get_solo(cls):
+        return cls.objects.get_or_create(pk=1)[0]
+
+    @staticmethod
+    def _cipher():
+        key = base64.urlsafe_b64encode(hashlib.sha256(settings.SECRET_KEY.encode()).digest())
+        return Fernet(key)
+
+    def get_credentials(self):
+        if not self.encrypted_credentials:
+            return {}
+        try:
+            decrypted = self._cipher().decrypt(self.encrypted_credentials.encode())
+        except InvalidToken:
+            return {}
+        return json.loads(decrypted.decode())
+
+    def set_credentials(self, credentials):
+        encrypted = self._cipher().encrypt(json.dumps(credentials).encode())
+        self.encrypted_credentials = encrypted.decode()

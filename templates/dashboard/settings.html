@@ -14,6 +14,80 @@
       <button type="submit" class="btn gh-btn-sell btn-sm">Save Preferences</button>
     </form>
   </div>
+  {% if user.is_staff %}
+  <div class="gh-card p-4 mb-4">
+    <h6 class="fw-bold mb-1">Platform Integrations</h6>
+    <p class="small text-muted mb-3">Credentials are encrypted before storage. Leave a key blank to retain its current value.</p>
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="integrations">
+      <h6 class="small fw-bold text-uppercase text-muted">Platform Commission</h6>
+      <div class="row g-3 mb-4">
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold" for="commission-percent">Commission rate (%)</label>
+          <input class="form-control form-control-sm" id="commission-percent" type="number" name="commission_percent" min="0" max="100" step="0.01" value="{{ integration_settings.commission_percent }}" required>
+          <div class="form-text">Applied to payments created after this setting is saved. Existing payments are unchanged.</div>
+        </div>
+      </div>
+      <h6 class="small fw-bold text-uppercase text-muted">Cloudflare</h6>
+      <div class="row g-3 mb-4">
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold" for="cloudflare-api-token">API Token</label>
+          <input class="form-control form-control-sm" id="cloudflare-api-token" type="password" name="cloudflare_api_token" autocomplete="new-password" placeholder="{% if integration_status.cloudflare_api_token %}Configured{% else %}Enter API token{% endif %}">
+          <label class="form-check small mt-1"><input class="form-check-input" type="checkbox" name="clear_cloudflare_api_token"> Remove saved token</label>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold" for="cloudflare-account-id">Account ID</label>
+          <input class="form-control form-control-sm" id="cloudflare-account-id" type="password" name="cloudflare_account_id" autocomplete="new-password" placeholder="{% if integration_status.cloudflare_account_id %}Configured{% else %}Enter account ID{% endif %}">
+          <label class="form-check small mt-1"><input class="form-check-input" type="checkbox" name="clear_cloudflare_account_id"> Remove saved ID</label>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold" for="cloudflare-zone-id">Zone ID</label>
+          <input class="form-control form-control-sm" id="cloudflare-zone-id" type="password" name="cloudflare_zone_id" autocomplete="new-password" placeholder="{% if integration_status.cloudflare_zone_id %}Configured{% else %}Enter zone ID{% endif %}">
+          <label class="form-check small mt-1"><input class="form-check-input" type="checkbox" name="clear_cloudflare_zone_id"> Remove saved ID</label>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold" for="cloudflare-r2-access-key">R2 Access Key ID</label>
+          <input class="form-control form-control-sm" id="cloudflare-r2-access-key" type="password" name="cloudflare_r2_access_key_id" autocomplete="new-password" placeholder="{% if integration_status.cloudflare_r2_access_key_id %}Configured{% else %}Enter R2 access key{% endif %}">
+          <label class="form-check small mt-1"><input class="form-check-input" type="checkbox" name="clear_cloudflare_r2_access_key_id"> Remove saved key</label>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold" for="cloudflare-r2-secret">R2 Secret Access Key</label>
+          <input class="form-control form-control-sm" id="cloudflare-r2-secret" type="password" name="cloudflare_r2_secret_access_key" autocomplete="new-password" placeholder="{% if integration_status.cloudflare_r2_secret_access_key %}Configured{% else %}Enter R2 secret{% endif %}">
+          <label class="form-check small mt-1"><input class="form-check-input" type="checkbox" name="clear_cloudflare_r2_secret_access_key"> Remove saved secret</label>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold" for="cloudflare-r2-bucket">R2 Bucket Name</label>
+          <input class="form-control form-control-sm" id="cloudflare-r2-bucket" type="password" name="cloudflare_r2_bucket_name" autocomplete="new-password" placeholder="{% if integration_status.cloudflare_r2_bucket_name %}Configured{% else %}Enter bucket name{% endif %}">
+          <label class="form-check small mt-1"><input class="form-check-input" type="checkbox" name="clear_cloudflare_r2_bucket_name"> Remove saved bucket</label>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold" for="cloudflare-r2-domain">R2 Public Domain</label>
+          <input class="form-control form-control-sm" id="cloudflare-r2-domain" type="password" name="cloudflare_r2_public_domain" autocomplete="new-password" placeholder="{% if integration_status.cloudflare_r2_public_domain %}Configured{% else %}https://assets.example.com{% endif %}">
+          <label class="form-check small mt-1"><input class="form-check-input" type="checkbox" name="clear_cloudflare_r2_public_domain"> Remove saved domain</label>
+        </div>
+      </div>
+      <h6 class="small fw-bold text-uppercase text-muted">Email Delivery</h6>
+      <div class="row g-3 mb-3">
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold" for="email-provider">Provider</label>
+          <select class="form-select form-select-sm" id="email-provider" name="email_provider">
+            <option value="smtp" {% if integration_settings.email_provider == 'smtp' %}selected{% endif %}>Configured SMTP backend</option>
+            <option value="sendgrid" {% if integration_settings.email_provider == 'sendgrid' %}selected{% endif %}>SendGrid API</option>
+          </select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold" for="email-from">Sender address</label>
+          <input class="form-control form-control-sm" id="email-from" type="email" name="email_from_email" value="{{ integration_settings.email_from_email }}" placeholder="notifications@example.com">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small fw-semibold" for="email-api-key">SendGrid API Key</label>
+          <input class="form-control form-control-sm" id="email-api-key" type="password" name="email_api_key" autocomplete="new-password" placeholder="{% if integration_status.email_api_key %}Configured{% else %}Enter API key{% endif %}">
+          <label class="form-check small mt-1"><input class="form-check-input" type="checkbox" name="clear_email_api_key"> Remove saved key</label>
+        </div>
+      </div>
+      <button type="submit" class="btn gh-btn-sell btn-sm"><i class="bi bi-shield-lock me-1"></i>Save Integrations</button>
+    </form>
+  </div>
+  {% endif %}
   <div class="gh-card p-4 mb-4">
     <h6 class="fw-bold mb-3">Mobile Money Account</h6>
     <form method="post">{% csrf_token %}<input type="hidden" name="action" value="payment">

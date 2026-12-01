@@ -42,32 +42,37 @@ a:hover { color: var(--gh-gold-dark); }
 
 /* ─── Navbar ─────────────────────────────────────────────────── */
 .gh-navbar {
-  background: var(--gh-navy);
+  background: #fff;
   padding: 0.65rem 0;
-  box-shadow: 0 2px 16px rgba(0,0,0,.25);
+  box-shadow: 0 2px 12px rgba(30,58,95,.08);
+  border-bottom: 1px solid var(--gh-border);
   z-index: 1040;
 }
 
 .gh-brand { display: flex; align-items: center; gap: 8px; }
+.gh-brand-mark { width: 144px; height: 40px; object-fit: contain; display: block; }
+.gh-navbar .navbar-nav .nav-link { color: var(--gh-navy); font-weight: 600; }
+.gh-navbar .navbar-nav .nav-link:hover { color: var(--gh-gold-dark); }
+.gh-navbar .navbar-toggler { border-color: var(--gh-border); }
 .gh-hammer { font-size: 1.6rem; }
 .gh-name { font-family: var(--font-display); font-size: 1.65rem; letter-spacing: 1px; color: #fff; }
 .gh-accent { color: var(--gh-gold); }
 
 .gh-search-form { flex: 1; max-width: 520px; }
 .gh-search-input {
-  border: 2px solid var(--gh-navy-light);
-  background: var(--gh-navy-light);
-  color: #fff;
+  border: 1px solid var(--gh-border);
+  background: #f5f7fa;
+  color: var(--gh-navy);
   border-right: 0;
 }
-.gh-search-input::placeholder { color: #8899aa; }
-.gh-search-input:focus { background: var(--gh-navy-light); border-color: var(--gh-gold); box-shadow: none; color: #fff; }
+.gh-search-input::placeholder { color: #64748b; }
+.gh-search-input:focus { background: #fff; border-color: var(--gh-gold); box-shadow: none; color: var(--gh-navy); }
 .gh-search-cat {
-  background: var(--gh-navy-light);
-  border: 2px solid var(--gh-navy-light);
-  color: #ccc;
+  background: #f5f7fa;
+  border: 1px solid var(--gh-border);
+  color: var(--gh-navy);
   max-width: 140px;
-  border-left: 1px solid #2a3f58;
+  border-left: 1px solid var(--gh-border);
   border-right: 0;
 }
 .gh-search-cat:focus { box-shadow: none; border-color: var(--gh-gold); }
@@ -268,7 +273,7 @@ a:hover { color: var(--gh-gold-dark); }
 
 /* ─── Hero / Homepage ────────────────────────────────────────── */
 .gh-hero {
-  background: linear-gradient(135deg, #0f2540 0%, #1e3a5f 50%, #2d4a73 100%);
+  background: var(--gh-navy);
   color: #fff;
   padding: 60px 0;
   position: relative;
@@ -526,6 +531,7 @@ a:hover { color: var(--gh-gold-dark); }
 
 /* ─── Responsive ─────────────────────────────────────────────── */
 @media (max-width: 768px) {
+  .gh-brand-mark { width: 120px; height: 34px; }
   .gh-hero { padding: 36px 0; }
   .gh-bid-panel { position: static; }
   .gh-dash-sidebar { min-height: auto; }

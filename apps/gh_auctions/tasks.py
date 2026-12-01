@@ -111,9 +111,7 @@ def activate_scheduled_auctions():
         auction.status = Auction.STATUS_ACTIVE
         auction.save(update_fields=['status'])
         logger.info(f'Auction {auction.lot_number} activated')
-
-        # Notify saved search watchers
-        check_saved_searches_for_auction.delay(str(auction.id))
+        NotificationService.notify_auction_activated(auction)
 
     return f'Activated {to_activate.count()} auctions'
 
