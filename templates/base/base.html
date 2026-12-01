@@ -27,6 +27,19 @@
       <i class="bi bi-search" aria-hidden="true"></i>
     </button>
 
+    <ul class="navbar-nav gh-nav-left-links d-none d-xxl-flex align-items-center">
+      <li class="nav-item">
+        <a class="nav-link" href="{% url 'auction_list' %}">
+          <i class="bi bi-grid me-1" aria-hidden="true"></i>Browse
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link" href="{% url 'auction_list' %}?type=live">
+          <i class="bi bi-camera-video me-1 text-danger" aria-hidden="true"></i><span class="text-danger fw-semibold">Live</span>
+        </a>
+      </li>
+    </ul>
+
     <a class="navbar-brand gh-brand" href="/" aria-label="94arr home">
       <img class="gh-brand-mark" src="{% static 'img/94arr-wordmark.svg' %}" alt="94arr">
     </a>
@@ -38,13 +51,13 @@
     <div class="collapse navbar-collapse gh-nav-collapse" id="navMain">
       <ul class="navbar-nav align-items-xl-center">
 
-        <li class="nav-item">
+        <li class="nav-item d-xxl-none">
           <a class="nav-link" href="{% url 'auction_list' %}">
             <i class="bi bi-grid me-1"></i>Browse
           </a>
         </li>
 
-        <li class="nav-item">
+        <li class="nav-item d-xxl-none">
           <a class="nav-link" href="{% url 'auction_list' %}?type=live">
             <i class="bi bi-camera-video me-1 text-danger"></i>
             <span class="text-danger fw-semibold">Live</span>
