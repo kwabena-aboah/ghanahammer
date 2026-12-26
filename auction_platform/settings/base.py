@@ -128,6 +128,7 @@ DATABASES = {
         conn_max_age=0 if IS_VERCEL else 600,
     )
 }
+DATABASES['default']['CONN_HEALTH_CHECKS'] = True
 
 
 
