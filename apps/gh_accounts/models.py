@@ -205,6 +205,9 @@ class PlatformIntegrationSettings(models.Model):
     escrow_release_days = models.PositiveSmallIntegerField(
         default=7, validators=[MinValueValidator(1), MaxValueValidator(365)]
     )
+    winner_pickup_deadline_days = models.PositiveSmallIntegerField(
+        default=7, validators=[MinValueValidator(1), MaxValueValidator(365)]
+    )
     kyc_required_for_high_value = models.BooleanField(default=True)
     kyc_high_value_threshold_ghs = models.DecimalField(
         max_digits=12,
@@ -249,6 +252,7 @@ class PlatformIntegrationSettings(models.Model):
         'auction_max_images_per_listing',
         'auction_featured_listing_price_ghs',
         'escrow_release_days',
+        'winner_pickup_deadline_days',
         'kyc_required_for_high_value',
         'kyc_high_value_threshold_ghs',
         'axes_failure_limit',
@@ -315,6 +319,7 @@ class PlatformIntegrationSettings(models.Model):
             'auction_max_images_per_listing': settings.AUCTION_MAX_IMAGES_PER_LISTING,
             'auction_featured_listing_price_ghs': Decimal(str(settings.AUCTION_FEATURED_LISTING_PRICE_GHS)),
             'escrow_release_days': settings.ESCROW_RELEASE_DAYS,
+            'winner_pickup_deadline_days': 7,
             'kyc_required_for_high_value': settings.KYC_REQUIRED_FOR_HIGH_VALUE,
             'kyc_high_value_threshold_ghs': Decimal(str(settings.KYC_HIGH_VALUE_THRESHOLD_GHS)),
             'axes_failure_limit': settings.AXES_FAILURE_LIMIT,

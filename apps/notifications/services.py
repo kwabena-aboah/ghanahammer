@@ -77,22 +77,67 @@ class NotificationService:
 
     @staticmethod
     def notify_auction_won(user, auction, amount):
-        title = f'🎉 Congratulations! You won {auction.lot_number}'
-        message = f'You won "{auction.title}" for GHS {amount:,.2f}. Please proceed to payment.'
-        NotificationService.create_in_app(user, title, message, 'success', auction)
-        if user.email_notifications:
-            NotificationService._send_email(
-                user, f'You Won! — {auction.lot_number}',
-                'notifications/email/won.html',
-                {'user': user, 'auction': auction, 'amount': amount}
-            )
+        from apps.gh_accounts.models import PlatformIntegrationSettings
+
+        deadline_days = PlatformIntegrationSettings.get_runtime_value(
+            'winner_pickup_deadline_days'
+        ) or 7
+        title = f'You won {auction.lot_number}'
+        message = (
+            f'You won "{auction.title}" for GHS {amount:,.2f}. '
+            f'Please arrange pickup within {deadline_days} days or your account may be suspended.'
+        )
+        NotificationService.create_in_app(
+            user, title, message, 'success', auction, auction.get_absolute_url()
+        )
+        NotificationService._send_text_email(
+            user,
+            f'You Won! — {auction.lot_number}',
+            f'{message}\n\n'
+            f'Complete payment: https://94arr.com/payments/checkout/{auction.id}/\n'
+            f'View the auction: https://94arr.com{auction.get_absolute_url()}',
+        )
         if user.whatsapp_notifications and user.phone:
             NotificationService._send_whatsapp(
                 user.phone,
                 f'🏆 *Congratulations {user.first_name}!*\n\nYou won *{auction.title}* for GHS {amount:,.2f}!\n'
-                f'Please complete your payment within 48 hours to secure your item.\n\n'
+                f'Please complete payment and arrange pickup within {deadline_days} days to avoid account suspension.\n\n'
                 f'Pay now: https://94arr.com/payments/checkout/{auction.id}/'
             )
+
+    @staticmethod
+    def notify_admin_auction_won(auction, winner, amount):
+        from django.contrib.auth import get_user_model
+
+        User = get_user_model()
+        title = f'Auction winner — {auction.lot_number}'
+        message = (
+            f'{winner.get_full_name() or winner.username} won "{auction.title}" '
+            f'for GHS {amount:,.2f}.'
+        )
+        for admin in User.objects.filter(is_staff=True, is_active=True):
+            NotificationService.create_in_app(
+                admin, title, message, 'success', auction, auction.get_absolute_url()
+            )
+            NotificationService._deliver_email(
+                admin,
+                title,
+                f'{message}\n\nView the auction: https://94arr.com{auction.get_absolute_url()}',
+            )
+
+    @staticmethod
+    def notify_winner_suspended(user, auction, deadline_days):
+        title = 'Account suspended after missed item pickup'
+        message = (
+            f'Your account was suspended because you did not confirm pickup of '
+            f'"{auction.title}" within {deadline_days} days.'
+        )
+        NotificationService.create_in_app(user, title, message, 'warning', auction)
+        NotificationService._send_text_email(
+            user,
+            title,
+            f'{message}\n\nContact support if you believe this is an error.',
+        )
 
     @staticmethod
     def notify_seller_sale(user, auction, amount):

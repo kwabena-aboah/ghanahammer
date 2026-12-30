@@ -10,6 +10,12 @@ service = BiddingService()
 
 @require_POST
 def place_bid_api(request):
+    if not request.user.is_authenticated:
+        return JsonResponse(
+            {'success': False, 'message': 'Sign in to place a bid.'},
+            status=401,
+        )
+
     try:
         data = json.loads(request.body or '{}')
     except (TypeError, ValueError):
@@ -17,11 +23,8 @@ def place_bid_api(request):
 
     result = service.place_bid(
         auction_id=data.get('auction_id'),
-        bidder=request.user if request.user.is_authenticated else None,
+        bidder=request.user,
         amount=data.get('amount'),
-        bidder_name=data.get('bidder_name', ''),
-        bidder_email=data.get('bidder_email', ''),
-        bidder_phone=data.get('bidder_phone', ''),
         pickup_notes=data.get('pickup_notes', ''),
         ip_address=request.META.get('REMOTE_ADDR'),
         user_agent=request.META.get('HTTP_USER_AGENT', ''),

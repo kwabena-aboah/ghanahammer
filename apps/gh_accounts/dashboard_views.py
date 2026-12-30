@@ -20,6 +20,7 @@ PLATFORM_SETTING_GROUPS = (
         ('auction_sniper_threshold_minutes', 'Sniper threshold (minutes)', 'number', 1, 1440, 1),
         ('auction_max_images_per_listing', 'Maximum images per listing', 'number', 1, 50, 1),
         ('auction_featured_listing_price_ghs', 'Featured listing price (GHS)', 'number', 0, 1000000, '0.01'),
+        ('winner_pickup_deadline_days', 'Days to pick up won items before suspension', 'number', 1, 365, 1),
     )),
     ('Escrow and KYC', (
         ('escrow_release_days', 'Escrow release period (days)', 'number', 1, 365, 1),

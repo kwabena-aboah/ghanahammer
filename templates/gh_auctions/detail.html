@@ -193,6 +193,17 @@
           </span>
           {% endif %}
         </div>
+        {% if is_seller and auction.status == 'sold' and auction.winner %}
+        <hr class="gh-divider">
+        {% if auction.winner_pickup_confirmed_at %}
+        <div class="small text-success"><i class="bi bi-check-circle-fill me-1"></i>Pickup recorded {{ auction.winner_pickup_confirmed_at|date:"M d, Y H:i" }}</div>
+        {% else %}
+        <form method="post" action="{% url 'confirm_auction_pickup' auction.id %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm btn-outline-success"><i class="bi bi-box-seam me-1"></i>Mark Pickup Complete</button>
+        </form>
+        {% endif %}
+        {% endif %}
       </div>
 
       <!-- Q&A Section -->
@@ -261,25 +272,14 @@
         {% endif %}
       </div>
 
-      <!-- Anonymous bid form is server-rendered so it works without Vue/WebSocket. -->
       {% if auction.is_active and not user.is_authenticated and not is_seller %}
-      <form id="anonymous-bid-form" class="gh-card p-3 mb-3">
-        {% csrf_token %}
-        <div class="fw-semibold mb-2"><i class="bi bi-hammer me-1"></i>Place Bid</div>
-        <div id="anonymous-bid-message" class="alert d-none py-2 small"></div>
-        <input type="hidden" name="auction_id" value="{{ auction.id }}">
-        <input class="form-control form-control-sm mb-2" name="bidder_name" placeholder="Full name" required>
-        <input class="form-control form-control-sm mb-2" name="bidder_email" type="email" placeholder="Email address" required>
-        <input class="form-control form-control-sm mb-2" name="bidder_phone" type="tel" placeholder="Phone number" required>
-        <textarea class="form-control form-control-sm mb-2" name="pickup_notes" rows="2" placeholder="Inspection or pickup notes (optional)"></textarea>
-        <label class="form-label small text-muted mb-1">Your bid (minimum GHS {{ auction.min_next_bid }})</label>
-        <input class="form-control mb-2" name="amount" type="number" min="{{ auction.min_next_bid }}" step="0.01" value="{{ auction.min_next_bid }}" required>
-        <button class="btn gh-btn-bid w-100" type="submit"><i class="bi bi-hammer me-1"></i>Place Bid</button>
-      </form>
+      <div class="gh-card p-3 mb-3 text-center">
+        <p class="small mb-2">Sign in to place a bid.</p>
+        <a class="btn gh-btn-bid" href="/accounts/login/">Sign In</a>
+      </div>
       {% endif %}
 
-      <!-- Vue panel remains available for signed-in users. -->
-      <div id="gh-bidding-app"{% if not user.is_authenticated %} class="d-none"{% endif %}></div>
+      {% if user.is_authenticated %}<div id="gh-bidding-app"></div>{% endif %}
 
     </div>
   </div>
@@ -323,50 +323,4 @@ window.GH_AUCTION = {
 
 {% block extra_js %}
 <script src="{% static 'js/bidding-app.js' %}?v=20260813"></script>
-<script>
-document.getElementById('anonymous-bid-form')?.addEventListener('submit', async function (event) {
-  event.preventDefault();
-  const form = event.currentTarget;
-  let message = document.getElementById('anonymous-bid-message');
-  if (!message) {
-    message = document.createElement('div');
-    message.id = 'anonymous-bid-message';
-    form.prepend(message);
-  }
-  const button = form.querySelector('button[type="submit"]');
-  const payload = Object.fromEntries(new FormData(form).entries());
-
-  button.disabled = true;
-  button.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Placing…';
-  message.className = 'alert d-none py-2 small';
-
-  try {
-    const response = await fetch('/api/v1/bidding/place/', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-CSRFToken': payload.csrfmiddlewaretoken,
-      },
-      body: JSON.stringify(payload),
-    });
-    const result = await response.json();
-    message.textContent = result.success
-      ? 'Your bid was placed successfully.'
-      : (result.message || 'Your bid could not be placed.');
-    message.className = `alert py-2 small ${result.success ? 'alert-success' : 'alert-danger'}`;
-    if (result.success) {
-      button.textContent = 'Bid Placed';
-      form.querySelector('[name="amount"]').value = result.data.min_next_bid;
-    } else {
-      button.disabled = false;
-      button.innerHTML = '<i class="bi bi-hammer me-1"></i>Place Bid';
-    }
-  } catch (error) {
-    message.textContent = 'Network error. Please try again.';
-    message.className = 'alert alert-danger py-2 small';
-    button.disabled = false;
-    button.innerHTML = '<i class="bi bi-hammer me-1"></i>Place Bid';
-  }
-});
-</script>
 {% endblock %}

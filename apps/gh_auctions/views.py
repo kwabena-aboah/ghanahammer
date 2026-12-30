@@ -282,6 +282,26 @@ def auction_detail(request, slug):
     })
 
 
+@login_required
+@require_POST
+def confirm_auction_pickup(request, auction_id):
+    auction = get_object_or_404(
+        Auction,
+        pk=auction_id,
+        seller=request.user,
+        status=Auction.STATUS_SOLD,
+    )
+    if not auction.winner_id:
+        messages.error(request, 'This auction has no recorded winner.')
+        return redirect(auction.get_absolute_url())
+
+    if not auction.winner_pickup_confirmed_at:
+        auction.winner_pickup_confirmed_at = timezone.now()
+        auction.save(update_fields=['winner_pickup_confirmed_at'])
+    messages.success(request, 'Pickup has been recorded for this auction.')
+    return redirect(auction.get_absolute_url())
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # CREATE / EDIT AUCTION
 # ─────────────────────────────────────────────────────────────────────────────

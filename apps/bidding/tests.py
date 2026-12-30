@@ -84,3 +84,22 @@ class HighValueKycBidTests(TestCase):
         self.assertFalse(auto_bid_result['success'])
         self.assertFalse(buy_now_result['success'])
         self.assertFalse(Bid.objects.filter(auction=self.auction).exists())
+
+    def test_anonymous_manual_bid_is_rejected(self):
+        result = BiddingService().place_bid(
+            self.auction.id, None, Decimal('110.00')
+        )
+
+        self.assertFalse(result['success'])
+        self.assertIn('Sign in', result['message'])
+        self.assertFalse(Bid.objects.filter(auction=self.auction).exists())
+
+    def test_anonymous_bid_api_requires_login(self):
+        response = self.client.post(
+            '/api/v1/bidding/place/',
+            data='{}',
+            content_type='application/json',
+        )
+
+        self.assertEqual(response.status_code, 401)
+        self.assertIn('Sign in', response.json()['message'])

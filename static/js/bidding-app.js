@@ -25,9 +25,6 @@ const BiddingApp = createApp({
       // Bidding form
       bidAmount: '',
       autoBidMax: '',
-      bidderName: '',
-      bidderEmail: '',
-      bidderPhone: '',
       pickupNotes: '',
       showAutoBid: false,
 
@@ -54,11 +51,6 @@ const BiddingApp = createApp({
     },
     canBid() {
       return !this.isSeller && this.isActive;
-    },
-    bidderDetailsValid() {
-      return this.isAuthenticated || (
-        this.bidderName.trim() && this.bidderEmail.trim() && this.bidderPhone.trim()
-      );
     },
     formattedCurrentPrice() {
       return this.formatGHS(this.currentPrice);
@@ -239,7 +231,7 @@ const BiddingApp = createApp({
 
     // ── Bid Actions ────────────────────────────────────────────────
     placeBid() {
-      if (!this.canBid || !this.bidAmountValid || !this.bidderDetailsValid || this.loading) return;
+      if (!this.canBid || !this.bidAmountValid || this.loading) return;
 
       this.loading = true;
       this.message = null;
@@ -247,9 +239,6 @@ const BiddingApp = createApp({
       const sent = this.sendWS({
         type: 'place_bid',
         amount: parseFloat(this.bidAmount),
-        bidder_name: this.bidderName,
-        bidder_email: this.bidderEmail,
-        bidder_phone: this.bidderPhone,
         pickup_notes: this.pickupNotes,
       });
 
@@ -270,9 +259,6 @@ const BiddingApp = createApp({
           body: JSON.stringify({
             auction_id: this.auctionId,
             amount,
-            bidder_name: this.bidderName,
-            bidder_email: this.bidderEmail,
-            bidder_phone: this.bidderPhone,
             pickup_notes: this.pickupNotes,
           }),
         });
@@ -390,11 +376,6 @@ const BiddingApp = createApp({
         {{ message }}
       </div>
 
-      <!-- Anonymous visitors can bid on active auctions after providing contact details. -->
-      <div v-if="!isAuthenticated && !isActive" class="text-center py-2">
-        <p class="text-muted small mb-3">This auction is not currently accepting bids.</p>
-      </div>
-
       <!-- Seller cannot bid -->
       <div v-else-if="isSeller" class="alert alert-info small">
         <i class="bi bi-info-circle me-1"></i> You cannot bid on your own listing.
@@ -402,15 +383,6 @@ const BiddingApp = createApp({
 
       <!-- Active bidding UI -->
       <div v-else-if="isActive">
-        <div v-if="!isAuthenticated" class="border rounded p-3 mb-3 bg-light">
-          <div class="fw-semibold small mb-2">Bidder details for inspection & pickup</div>
-          <div class="text-muted" style="font-size:11px">Only the highest bidder's details are used after the auction closes.</div>
-          <input class="form-control form-control-sm mt-2" v-model="bidderName" placeholder="Full name" autocomplete="name">
-          <input class="form-control form-control-sm mt-2" v-model="bidderEmail" type="email" placeholder="Email address" autocomplete="email">
-          <input class="form-control form-control-sm mt-2" v-model="bidderPhone" type="tel" placeholder="Phone number" autocomplete="tel">
-          <textarea class="form-control form-control-sm mt-2" v-model="pickupNotes" rows="2" placeholder="Preferred inspection/pickup time or notes (optional)"></textarea>
-        </div>
-
         <!-- Bid Input -->
         <div class="mb-2">
           <label class="form-label small text-muted">Your Bid (min {{ formattedMinBid }})</label>
@@ -443,8 +415,7 @@ const BiddingApp = createApp({
           </button>
         </div>
 
-        <!-- Auto-Bid remains available only to signed-in bidders. -->
-        <div v-if="isAuthenticated" class="mb-2">
+        <div class="mb-2">
           <button class="btn gh-btn-auto-bid w-100" @click="showAutoBid = !showAutoBid">
             <i class="bi bi-robot me-1"></i>
             {{ showAutoBid ? 'Cancel Auto-Bid' : 'Set Auto-Bid (Proxy)' }}

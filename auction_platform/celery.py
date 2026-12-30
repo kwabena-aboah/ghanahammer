@@ -41,6 +41,10 @@ app.conf.beat_schedule = {
         'task': 'release_mature_escrow',
         'schedule': 3600.0,
     },
+    'suspend-non-pickup-winners': {
+        'task': 'suspend_non_pickup_winners',
+        'schedule': 3600.0,
+    },
 }
 
 
@@ -77,6 +81,10 @@ def _apply_platform_celery_configuration(sender=None, conf=None, instance=None, 
             'release-escrow': {
                 'task': 'release_mature_escrow',
                 'schedule': configuration['celery_release_escrow_interval_seconds'],
+            },
+            'suspend-non-pickup-winners': {
+                'task': 'suspend_non_pickup_winners',
+                'schedule': 3600.0,
             },
         }
         settings_to_apply = {

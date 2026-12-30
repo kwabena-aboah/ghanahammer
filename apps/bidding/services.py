@@ -16,7 +16,7 @@ class BiddingService:
 
     def place_bid(
         self, auction_id, bidder, amount, ip_address=None, user_agent='',
-        bidder_name='', bidder_email='', bidder_phone='', pickup_notes='',
+        pickup_notes='',
     ):
         """
         Place a manual bid. Handles:
@@ -31,16 +31,13 @@ class BiddingService:
         from apps.gh_accounts.models import PlatformIntegrationSettings
         from apps.notifications.services import NotificationService
 
-        bidder_name = (bidder_name or '').strip()
-        bidder_email = (bidder_email or '').strip()
-        bidder_phone = (bidder_phone or '').strip()
+        if bidder is None or not bidder.is_active:
+            return {'success': False, 'message': 'Sign in to place a bid.'}
+
         pickup_notes = (pickup_notes or '').strip()
-        if bidder is None and (not bidder_name or not bidder_email or not bidder_phone):
-            return {'success': False, 'message': 'Name, email, and phone are required for anonymous bids.'}
-        if bidder is not None:
-            bidder_name = bidder.get_full_name() or bidder.username
-            bidder_email = bidder.email
-            bidder_phone = bidder_phone or bidder.phone
+        bidder_name = bidder.get_full_name() or bidder.username
+        bidder_email = bidder.email
+        bidder_phone = bidder.phone
 
         try:
             with transaction.atomic():
@@ -131,10 +128,8 @@ class BiddingService:
                     auction.seller, auction, amount, bidder_name
                 )
 
-                # Account-based auto-bidders can still respond to guest bids.
                 self._trigger_auto_bids(auction, bidder, amount)
 
-                # Guest bids are tracked on their bid contact details.
                 if bidder is not None:
                     bidder.total_bids += 1
                     bidder.save(update_fields=['total_bids'])
@@ -169,7 +164,7 @@ class BiddingService:
         from apps.bidding.models import AutoBid
         from apps.gh_accounts.models import PlatformIntegrationSettings
 
-        if bidder is None:
+        if bidder is None or not bidder.is_active:
             return {'success': False, 'message': 'Sign in to use auto-bidding.'}
 
         try:
@@ -214,6 +209,9 @@ class BiddingService:
         from apps.gh_accounts.models import PlatformIntegrationSettings
         from apps.notifications.services import NotificationService
 
+        if buyer is None or not buyer.is_active:
+            return {'success': False, 'message': 'Sign in to purchase this item.'}
+
         try:
             with transaction.atomic():
                 auction = Auction.objects.select_for_update().get(id=auction_id)
@@ -248,6 +246,7 @@ class BiddingService:
                 auction.save()
 
                 NotificationService.notify_auction_won(buyer, auction, amount)
+                NotificationService.notify_admin_auction_won(auction, buyer, amount)
                 NotificationService.notify_seller_sale(auction.seller, auction, amount)
 
                 return {
@@ -286,6 +285,11 @@ class BiddingService:
         """Place auto-bid on behalf of user"""
         from apps.bidding.models import Bid
         from apps.notifications.services import NotificationService
+
+        if not auto_bid.bidder.is_active:
+            auto_bid.status = auto_bid.STATUS_CANCELLED
+            auto_bid.save(update_fields=['status'])
+            return False
 
         next_bid_amount = max(
             auction.min_next_bid,

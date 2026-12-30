@@ -41,6 +41,12 @@ class AuctionBiddingConsumer(AsyncWebsocketConsumer):
         msg_type = data.get('type')
 
         if msg_type == 'place_bid':
+            if not self.user.is_authenticated:
+                await self.send(text_data=json.dumps({
+                    'type': 'bid_error',
+                    'message': 'Sign in to place a bid.',
+                }))
+                return
             await self.handle_place_bid(data)
         elif msg_type == 'set_auto_bid':
             if not self.user.is_authenticated:
@@ -63,9 +69,6 @@ class AuctionBiddingConsumer(AsyncWebsocketConsumer):
 
         result = await self.place_bid(
             float(amount),
-            bidder_name=data.get('bidder_name', ''),
-            bidder_email=data.get('bidder_email', ''),
-            bidder_phone=data.get('bidder_phone', ''),
             pickup_notes=data.get('pickup_notes', ''),
         )
         if result['success']:
@@ -167,16 +170,13 @@ class AuctionBiddingConsumer(AsyncWebsocketConsumer):
             return {}
 
     @database_sync_to_async
-    def place_bid(self, amount, bidder_name='', bidder_email='', bidder_phone='', pickup_notes=''):
+    def place_bid(self, amount, pickup_notes=''):
         from apps.bidding.services import BiddingService
         service = BiddingService()
         return service.place_bid(
             auction_id=self.auction_id,
             bidder=self.user if self.user and self.user.is_authenticated else None,
             amount=amount,
-            bidder_name=bidder_name,
-            bidder_email=bidder_email,
-            bidder_phone=bidder_phone,
             pickup_notes=pickup_notes,
             ip_address=self.scope.get('client', [None])[0],
         )

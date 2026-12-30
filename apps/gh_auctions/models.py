@@ -146,6 +146,7 @@ class Auction(models.Model):
     winner_email = models.EmailField(blank=True)
     winner_phone = models.CharField(max_length=30, blank=True)
     winner_pickup_notes = models.TextField(blank=True)
+    winner_pickup_confirmed_at = models.DateTimeField(null=True, blank=True)
     winning_bid_amount = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
     reserve_met = models.BooleanField(default=False)
     

@@ -19,6 +19,7 @@ def process_auto_bids():
     service = BiddingService()
     active_autos = AutoBid.objects.filter(
         status=AutoBid.STATUS_ACTIVE,
+        bidder__is_active=True,
         auction__status__in=['active', 'extended'],
     ).select_related('auction', 'bidder').order_by('-max_amount')
 

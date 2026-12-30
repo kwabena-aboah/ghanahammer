@@ -65,6 +65,9 @@ def close_expired_auctions():
                     winning_bid.bidder.total_wins += 1
                     winning_bid.bidder.save(update_fields=['total_wins'])
                     NotificationService.notify_auction_won(winning_bid.bidder, auction, winning_bid.amount)
+                    NotificationService.notify_admin_auction_won(
+                        auction, winning_bid.bidder, winning_bid.amount
+                    )
                 NotificationService.notify_seller_sale(auction.seller, auction, winning_bid.amount)
 
                 logger.info(
@@ -92,6 +95,51 @@ def close_expired_auctions():
             logger.exception(f'Error closing auction {auction.lot_number}: {e}')
 
     return f'Closed {closed_count} auctions'
+
+
+@shared_task(name='suspend_non_pickup_winners')
+def suspend_non_pickup_winners():
+    """Suspend active winners who have not confirmed pickup by the deadline."""
+    from apps.gh_accounts.models import PlatformIntegrationSettings
+    from apps.gh_auctions.models import Auction
+    from apps.payments.models import EscrowAccount
+    from apps.notifications.services import NotificationService
+
+    deadline_days = PlatformIntegrationSettings.get_runtime_value(
+        'winner_pickup_deadline_days'
+    ) or 7
+    cutoff = timezone.now() - timezone.timedelta(days=deadline_days)
+    overdue = Auction.objects.filter(
+        status=Auction.STATUS_SOLD,
+        winner__is_active=True,
+        end_time__lte=cutoff,
+    ).select_related('winner')
+
+    suspended_ids = set()
+    suspended_count = 0
+    for auction in overdue:
+        winner = auction.winner
+        if winner is None:
+            continue
+        if winner.pk in suspended_ids:
+            continue
+        if auction.winner_pickup_confirmed_at:
+            continue
+        if EscrowAccount.objects.filter(auction=auction, buyer_confirmed=True).exists():
+            continue
+
+        NotificationService.notify_winner_suspended(winner, auction, deadline_days)
+        winner.is_active = False
+        winner.save(update_fields=['is_active'])
+        suspended_ids.add(winner.pk)
+        suspended_count += 1
+        logger.info(
+            'Suspended winner %s after missed pickup for auction %s',
+            winner.pk,
+            auction.lot_number,
+        )
+
+    return f'Suspended {suspended_count} non-pickup winners'
 
 
 @shared_task(name='activate_scheduled_auctions')

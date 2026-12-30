@@ -6,9 +6,13 @@ from django.urls import reverse
 from django.utils import timezone
 from datetime import timedelta
 
-from apps.gh_accounts.models import User
+from apps.gh_accounts.models import PlatformIntegrationSettings, User
 from apps.gh_auctions.models import Auction, Category
-from apps.gh_auctions.tasks import activate_scheduled_auctions, close_expired_auctions
+from apps.gh_auctions.tasks import (
+    activate_scheduled_auctions,
+    close_expired_auctions,
+    suspend_non_pickup_winners,
+)
 from apps.bidding.models import Bid
 from apps.payments.models import Payment
 from apps.bidding.consumers import AuctionBiddingConsumer
@@ -232,6 +236,64 @@ class AuctionTasksTests(TestCase):
         )
         self.category = Category.objects.create(name='Machinery', slug='machinery')
 
+    @patch('apps.notifications.services.NotificationService._send_whatsapp')
+    @patch('apps.notifications.services.NotificationService._send_text_email')
+    @patch('apps.notifications.services.NotificationService.create_in_app')
+    def test_winner_is_emailed_even_if_email_preferences_are_disabled(
+        self, mock_create_notification, mock_send_email, mock_send_whatsapp
+    ):
+        from apps.notifications.services import NotificationService
+
+        self.buyer.email_notifications = False
+        self.buyer.save(update_fields=['email_notifications'])
+        auction = Auction(
+            lot_number='GH-2010',
+            title='Winning Item',
+            slug='winning-item',
+            description='Desc',
+            seller=self.seller,
+            category=self.category,
+            starting_price=Decimal('100.00'),
+            current_price=Decimal('150.00'),
+            start_time=timezone.now(),
+            end_time=timezone.now() + timedelta(days=1),
+        )
+
+        NotificationService.notify_auction_won(self.buyer, auction, Decimal('150.00'))
+
+        mock_send_email.assert_called_once()
+        self.assertIn('within 7 days', mock_send_email.call_args.args[2])
+        mock_create_notification.assert_called_once()
+        mock_send_whatsapp.assert_called_once()
+
+    @patch('apps.notifications.services.NotificationService._deliver_email')
+    @patch('apps.notifications.services.NotificationService.create_in_app')
+    def test_staff_are_notified_when_auction_has_a_winner(
+        self, mock_create_notification, mock_send_email
+    ):
+        from apps.notifications.services import NotificationService
+
+        auction = Auction(
+            lot_number='GH-2011',
+            title='Admin Alert Item',
+            slug='admin-alert-item',
+            description='Desc',
+            seller=self.seller,
+            category=self.category,
+            starting_price=Decimal('100.00'),
+            current_price=Decimal('150.00'),
+            start_time=timezone.now(),
+            end_time=timezone.now() + timedelta(days=1),
+        )
+
+        NotificationService.notify_admin_auction_won(
+            auction, self.buyer, Decimal('150.00')
+        )
+
+        mock_create_notification.assert_called_once()
+        self.assertEqual(mock_create_notification.call_args.args[0], self.seller)
+        mock_send_email.assert_called_once()
+
     @patch('apps.notifications.services.NotificationService.notify_auction_active')
     @patch('apps.gh_auctions.tasks.check_saved_searches_for_auction.delay')
     def test_activate_scheduled_and_preview_auctions(self, mock_saved_searches, mock_active_notification):
@@ -334,6 +396,110 @@ class AuctionTasksTests(TestCase):
         self.assertEqual(auction.winner_phone, '0241234567')
         self.assertEqual(auction.winner_pickup_notes, 'Pickup from warehouse A')
 
+    @patch('apps.notifications.services.NotificationService.notify_winner_suspended')
+    def test_non_pickup_winner_is_suspended_after_configured_deadline(self, mock_notify):
+        settings = PlatformIntegrationSettings.get_solo()
+        settings.winner_pickup_deadline_days = 7
+        settings.save(update_fields=['winner_pickup_deadline_days'])
+        PlatformIntegrationSettings.invalidate_runtime_configuration()
+        auction = Auction.objects.create(
+            lot_number='GH-3010',
+            title='Uncollected Auction',
+            slug='uncollected-auction',
+            description='Desc',
+            seller=self.seller,
+            category=self.category,
+            starting_price=Decimal('100.00'),
+            current_price=Decimal('250.00'),
+            start_time=timezone.now() - timedelta(days=10),
+            end_time=timezone.now() - timedelta(days=8),
+            status=Auction.STATUS_SOLD,
+            winner=self.buyer,
+        )
+
+        result = suspend_non_pickup_winners()
+
+        self.buyer.refresh_from_db()
+        self.assertFalse(self.buyer.is_active)
+        self.assertEqual(result, 'Suspended 1 non-pickup winners')
+        mock_notify.assert_called_once_with(self.buyer, auction, 7)
+
+    @patch('apps.notifications.services.NotificationService.notify_winner_suspended')
+    def test_winner_is_not_suspended_before_pickup_deadline(self, mock_notify):
+        Auction.objects.create(
+            lot_number='GH-3011',
+            title='Recently Sold Auction',
+            slug='recently-sold-auction',
+            description='Desc',
+            seller=self.seller,
+            category=self.category,
+            starting_price=Decimal('100.00'),
+            current_price=Decimal('250.00'),
+            start_time=timezone.now() - timedelta(days=2),
+            end_time=timezone.now() - timedelta(days=2),
+            status=Auction.STATUS_SOLD,
+            winner=self.buyer,
+        )
+
+        suspend_non_pickup_winners()
+
+        self.buyer.refresh_from_db()
+        self.assertTrue(self.buyer.is_active)
+        mock_notify.assert_not_called()
+
+    @patch('apps.notifications.services.NotificationService.notify_winner_suspended')
+    def test_confirmed_pickup_prevents_winner_suspension(self, mock_notify):
+        settings = PlatformIntegrationSettings.get_solo()
+        settings.winner_pickup_deadline_days = 7
+        settings.save(update_fields=['winner_pickup_deadline_days'])
+        PlatformIntegrationSettings.invalidate_runtime_configuration()
+        Auction.objects.create(
+            lot_number='GH-3012',
+            title='Collected Auction',
+            slug='collected-auction',
+            description='Desc',
+            seller=self.seller,
+            category=self.category,
+            starting_price=Decimal('100.00'),
+            current_price=Decimal('250.00'),
+            start_time=timezone.now() - timedelta(days=10),
+            end_time=timezone.now() - timedelta(days=8),
+            status=Auction.STATUS_SOLD,
+            winner=self.buyer,
+            winner_pickup_confirmed_at=timezone.now() - timedelta(days=7),
+        )
+
+        suspend_non_pickup_winners()
+
+        self.buyer.refresh_from_db()
+        self.assertTrue(self.buyer.is_active)
+        mock_notify.assert_not_called()
+
+    def test_seller_can_record_pickup_for_sold_auction(self):
+        auction = Auction.objects.create(
+            lot_number='GH-3013',
+            title='Pickup Confirmation Item',
+            slug='pickup-confirmation-item',
+            description='Desc',
+            seller=self.seller,
+            category=self.category,
+            starting_price=Decimal('100.00'),
+            current_price=Decimal('250.00'),
+            start_time=timezone.now() - timedelta(days=2),
+            end_time=timezone.now() - timedelta(days=2),
+            status=Auction.STATUS_SOLD,
+            winner=self.buyer,
+        )
+        self.client.force_login(self.seller)
+
+        response = self.client.post(
+            reverse('confirm_auction_pickup', kwargs={'auction_id': auction.id})
+        )
+
+        auction.refresh_from_db()
+        self.assertRedirects(response, auction.get_absolute_url())
+        self.assertIsNotNone(auction.winner_pickup_confirmed_at)
+
 
 class BiddingConsumerSignatureTests(TestCase):
     """Verify consumer accepts bids without requiring credit parameters."""
@@ -344,7 +510,7 @@ class BiddingConsumerSignatureTests(TestCase):
         sig = inspect.signature(consumer.place_bid)
         params = list(sig.parameters.keys())
         self.assertIn('amount', params)
-        self.assertIn('bidder_name', params)
-        self.assertIn('bidder_email', params)
-        self.assertIn('bidder_phone', params)
+        self.assertNotIn('bidder_name', params)
+        self.assertNotIn('bidder_email', params)
+        self.assertNotIn('bidder_phone', params)
         self.assertIn('pickup_notes', params)
